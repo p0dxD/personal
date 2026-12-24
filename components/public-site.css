@@ -262,3 +262,13 @@
   .podoi nav { column-gap: 6px; font-size: 13px; }
   .podoi nav [aria-current=page] { padding-inline: 7px; }
 }
+
+.podoi .lab-card {
+  background: #fffefa;
+  border: 2px solid #211b40;
+  box-shadow: 3px 4px #211b40;
+}
+.lab-stats > .lab-card:nth-child(4n + 1) { background: #a9f0e5; }
+.lab-stats > .lab-card:nth-child(4n + 2) { background: #aee7ff; }
+.lab-stats > .lab-card:nth-child(4n + 3) { background: #ffdf85; }
+.lab-stats > .lab-card:nth-child(4n) { background: #ffc2d7; }

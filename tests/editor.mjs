@@ -7,6 +7,7 @@ import { readFile, cp } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { setTimeout as delay } from "node:timers/promises";
 import pg from "pg";
+import { testImport } from "./import-markdown.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const endpoint = "http://127.0.0.1:35204";
@@ -58,6 +59,8 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
   await page.waitForURL(endpoint + "/admin");
   await page.getByText("Legacy", { exact: true }).waitFor();
   assert.equal((await publicPost("legacy")).status, 200);
+
+  await testImport(t, { page, db, open, press, save, publicPost });
 
   await t.test("[encargo 204.1] Save and reopen a Spanish tutorial offline", async () => {
     await open("/admin/posts/new");

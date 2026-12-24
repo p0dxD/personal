@@ -1,0 +1,1 @@
+- **Portada:** El laboratorio en vivo usa los colores de las tarjetas de proyectos y conserva indicadores de estado diferenciados.

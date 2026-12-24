@@ -4,6 +4,7 @@ import { getAllPostsForAdmin } from "@/lib/posts";
 import { deletePostAction, withdrawAction } from "@/app/admin/posts/actions";
 import { logout } from "@/app/admin/login/actions";
 import DeleteButton from "@/components/admin/DeleteButton";
+import { reportSettings } from "@/lib/reports";
 import styles from "./studio.module.css";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,7 @@ export default async function AdminDashboardPage({
         <div><small>Podoi · Área privada</small><h1>Publicaciones</h1></div>
         <nav>
           <Link className={styles.primary} href="/admin/posts/new">Nueva entrada</Link>
+          {reportSettings() && <Link href="/admin/informes">Importar de Rendimiento</Link>}
           <form action={logout}><button>Salir</button></form>
         </nav>
       </header>

@@ -1,0 +1,158 @@
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { query } from "./db";
+import { prepareEditor } from "./posts";
+
+export function reportSettings() {
+  const origin = process.env.REPORTS_ORIGIN;
+  const token = process.env.REPORTS_READER_TOKEN?.trim();
+  const apps = [
+    ...new Set(
+      process.env.REPORTS_APPS?.split(",")
+        .map((x) => x.trim())
+        .filter(Boolean),
+    ),
+  ];
+  if (
+    !origin ||
+    !token ||
+    !apps.length ||
+    !apps.every((x) => /^[a-z0-9][a-z0-9-]{0,62}$/.test(x))
+  )
+    return null;
+  try {
+    const base = new URL(origin);
+    if (base.protocol !== "https:" || base.origin !== origin) return null;
+    return { origin, token, apps };
+  } catch {
+    return null;
+  }
+}
+type Settings = NonNullable<ReturnType<typeof reportSettings>>;
+type Counts = { version: number; pedidos: number; actualizaciones: number };
+
+async function readCounts(
+  config: Settings,
+  app: string,
+  version: number,
+): Promise<Counts> {
+  // Stateless MCP with JSON responses. Never follow a redirect with a credential.
+  const res = await fetch(config.origin + "/mcp", {
+    method: "POST",
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(12000),
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json, text/event-stream",
+      Authorization: "Bearer " + config.token,
+      "MCP-Protocol-Version": "2025-06-18",
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name: "informe_leer", arguments: { app, version } },
+    }),
+  });
+  if (!res.ok || !res.body) throw Error("source");
+  const reader = res.body.getReader();
+  let size = 0,
+    data = "";
+  const decoder = new TextDecoder();
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > 32768) {
+      await reader.cancel();
+      throw Error("size");
+    }
+    data += decoder.decode(value, { stream: true });
+  }
+  const rpc = JSON.parse(data + decoder.decode());
+  const c = rpc?.result?.structuredContent;
+  if (
+    rpc?.id !== 1 ||
+    rpc.jsonrpc !== "2.0" ||
+    rpc.error ||
+    rpc.result?.isError ||
+    c?.version !== version ||
+    !Number.isSafeInteger(c.pedidos) ||
+    c.pedidos < 1 ||
+    !Number.isSafeInteger(c.actualizaciones) ||
+    c.actualizaciones < 0 ||
+    c.actualizaciones > c.pedidos
+  )
+    throw Error("invalid");
+  return { version, pedidos: c.pedidos, actualizaciones: c.actualizaciones };
+}
+
+let migration: Promise<void> | undefined;
+async function prepareReports() {
+  await prepareEditor();
+  migration ??= (async () => {
+    const { rows } = await query(
+      "SELECT to_regclass('posts_report_key') AS ready",
+    );
+    if (!rows[0].ready)
+      await query(
+        await readFile(
+          path.join(process.cwd(), "db/migrations/0002_reports.sql"),
+          "utf8",
+        ),
+      );
+  })().catch((err) => {
+    migration = undefined;
+    throw err;
+  });
+  await migration;
+}
+
+export async function importReport(app: string, version: number) {
+  const config = reportSettings();
+  if (
+    !config?.apps.includes(app) ||
+    !Number.isSafeInteger(version) ||
+    version < 1
+  )
+    throw Error("selection");
+  await prepareReports();
+  const key = createHash("sha256")
+    .update(JSON.stringify([config.origin, app, version]))
+    .digest("hex");
+  const find = async () =>
+    (
+      await query<{ id: number }>("SELECT id FROM posts WHERE report_key=$1", [
+        key,
+      ])
+    ).rows[0]?.id;
+  const existing = await find();
+  if (existing) return existing;
+  const counts = await readCounts(config, app, version);
+  const title = app + " · Versión " + version;
+  const content = [
+    "## Qué construí",
+    "[Describa el resultado para quien usa la aplicación.]",
+    "## Qué cambió",
+    "La versión " + version + " pasó la verificación.",
+    "## Datos",
+    "Pedidos publicados: " +
+      counts.pedidos +
+      ". De ellos, actualizaciones de dependencias: " +
+      counts.actualizaciones +
+      ".",
+    "Fuente: Libreta de " + app + ", versión " + version + ".",
+    "## Mejoras",
+    "[Explique qué mejoró y cómo lo comprobó.]",
+  ].join("\n\n");
+  // Concurrent imports must never overwrite a draft.
+  const result = await query<{ id: number }>(
+    "INSERT INTO posts (slug,title,content,language,section,published,report_key) VALUES ($1,$2,$3,'es','blog',false,$4) ON CONFLICT (report_key) DO NOTHING RETURNING id",
+    [app + "-v" + version + "-" + key.slice(0, 10), title, content, key],
+  );
+  const id = result.rows[0]?.id ?? (await find());
+  if (!id) throw Error("save");
+  return id;
+}

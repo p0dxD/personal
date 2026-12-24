@@ -1,50 +1,72 @@
 import { login } from "./actions";
+import { googleConfig, passwordEnabled } from "@/lib/google-config";
 
 export default async function AdminLoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; lang?: string }>;
 }) {
-  const { error } = await searchParams;
-
+  const { error, lang } = await searchParams;
+  const es = lang !== "en";
+  const google = !!googleConfig();
+  const password = passwordEnabled() && !!process.env.ADMIN_PASSWORD;
   return (
-    <main className="mesh-bg min-h-screen flex items-center justify-center px-6">
-      <form
-        action={login}
-        className="glass rounded-3xl px-10 py-12 max-w-sm w-full shadow-2xl flex flex-col gap-6"
-      >
-        <div className="text-center">
-          <span className="inline-block mb-4 rounded-full border border-violet-500/40 bg-violet-500/10 px-4 py-1 text-xs font-semibold uppercase tracking-widest text-violet-300">
-            Admin
-          </span>
-          <h1 className="text-2xl font-bold gradient-text">Sign in</h1>
+    <main
+      lang={es ? "es" : "en"}
+      className="min-h-screen grid place-items-center bg-[#fff8eb] text-[#211b40] p-5"
+    >
+      <section className="w-full max-w-md bg-white border-2 rounded-3xl shadow-[5px_5px_0_#211b40] p-8 flex flex-col gap-6">
+        <div className="flex justify-between font-bold text-[#ad004b]">
+          <a href={es ? "/?lang=es" : "/"}>☀ Podoi</a>
+          <a href={es ? "/admin/login?lang=en" : "/admin/login"}>
+            {es ? "English" : "Español"}
+          </a>
         </div>
-
-        <div className="flex flex-col gap-2">
-          <label htmlFor="password" className="text-sm text-slate-400">
-            Password
-          </label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            required
-            autoFocus
-            className="rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-sm text-white outline-none focus:border-violet-500/50 transition-colors"
-          />
-        </div>
-
+        <h1 className="font-serif font-bold text-4xl">
+          {es ? "Editor privado" : "Private editor"}
+        </h1>
         {error && (
-          <p className="text-sm text-red-400 text-center">Incorrect password.</p>
+          <p role="alert">
+            {es
+              ? "No se pudo iniciar sesión. Revise su cuenta y vuelva a intentarlo."
+              : "Sign-in failed. Check your account and try again."}
+          </p>
         )}
-
-        <button
-          type="submit"
-          className="btn-gradient rounded-xl px-7 py-3 text-sm font-semibold text-white shadow-lg"
-        >
-          Sign in
-        </button>
-      </form>
+        {google && (
+          <a
+            className="rounded-full text-center border border-slate-500 py-3 font-semibold hover:bg-slate-50"
+            href="/admin/login/google"
+          >
+            {es ? "Continuar con Google" : "Continue with Google"}
+          </a>
+        )}
+        {password && (
+          <form action={login} className="grid gap-4">
+            <label htmlFor="password">{es ? "Contraseña" : "Password"}</label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              className="border rounded-xl p-3"
+            />
+            <button
+              type="submit"
+              className="rounded-full p-3 bg-[#bd0052] text-white font-bold"
+            >
+              {es ? "Entrar con contraseña" : "Sign in with password"}
+            </button>
+          </form>
+        )}
+        {!password && !google && (
+          <p>
+            {es
+              ? "El acceso está deshabilitado. Revise la configuración del editor."
+              : "Access disabled. Check the editor settings."}
+          </p>
+        )}
+      </section>
     </main>
   );
 }

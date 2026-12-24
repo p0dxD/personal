@@ -1,0 +1,1 @@
+- **Editor:** Cada ejecución comprueba el acceso con Google y el editor en Chromium con una base de datos temporal antes de construir la imagen.

@@ -21,3 +21,7 @@ node --test tests/editor.mjs
 ```
 
 The test launches the standalone build on loopback port 35204 and creates then drops a random test schema. It checks an existing publication, offline tutorial editing, anonymous access, separate translations, approval of revisions and withdrawal.
+
+## Rendimiento checks
+
+The required test step runs `sh tests/ci.sh` in the Playwright image pinned in rendimiento.yaml. It uses Linux x64, temporary PostgreSQL over a local socket and simulated services. It includes the assistant and report suites when present on the branch.

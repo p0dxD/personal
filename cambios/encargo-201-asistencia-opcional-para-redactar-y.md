@@ -1,0 +1,1 @@
+- **Editor:** optional Spanish and English drafting and translation with a configured Ollama server. Each request requires consent. Compare, discard or undo a suggestion before saving. Publication still requires approval.

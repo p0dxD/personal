@@ -1,5 +1,6 @@
 "use client";
 
+import EditorialAssistant from "./EditorialAssistant";
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
@@ -76,6 +77,8 @@ export default function PostEditor({ action, post, source }: Props) {
             </div>
           </div>
         </div>
+        <EditorialAssistant key={language + section} content={content} language={language}
+          original={source?.content} onApply={setText} />
         {error && <p role="alert">{error}</p>}
         <button className={styles.primary} disabled={pending}>
           {pending ? "Guardando…" : "Guardar borrador y revisar"}

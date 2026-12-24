@@ -1,0 +1,264 @@
+.podoi {
+  background: #fff8eb;
+  color: #211b40;
+  font:
+    17px/1.55 Arial,
+    sans-serif;
+  min-height: 100vh;
+  overflow-wrap: anywhere;
+}
+.podoi :is(nav, main, footer) {
+  width: min(1140px, 92%);
+  margin: auto;
+}
+.podoi nav,
+.podoi footer,
+.facts,
+.cover {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+.podoi nav,
+.podoi footer {
+  padding: 20px 0;
+  flex-wrap: wrap;
+  font-weight: 600;
+  font-size: 15px;
+  border-bottom: 2px solid;
+}
+.podoi footer {
+  margin-top: 55px;
+  border-top: 2px solid;
+  border-bottom: none;
+}
+.podoi :is(nav, footer, .cover, .tiles, .reading) a {
+  color: #b40050;
+  font-weight: 700;
+}
+.podoi a:hover {
+  text-decoration: underline;
+}
+.podoi :focus-visible {
+  outline: 3px solid #05746b;
+  outline-offset: 3px;
+}
+.podoi .logo {
+  margin-right: auto;
+  font-size: 25px;
+  letter-spacing: -1px;
+}
+.podoi nav > a {
+  padding: 8px 5px;
+}
+.podoi nav [aria-current="page"] {
+  border-radius: 30px;
+  background: #ffdf85;
+  color: #211b40;
+  box-shadow: 0 0 0 1px;
+  padding-inline: 12px;
+}
+.languages {
+  display: flex;
+  border: 2px solid #211b40;
+  border-radius: 30px;
+  overflow: hidden;
+}
+.podoi .languages a {
+  padding: 8px 11px;
+  color: #211b40;
+}
+.podoi .languages a[aria-current] {
+  background: #211b40;
+  color: white;
+}
+.cover,
+.intro,
+.reading {
+  padding: 64px 0;
+}
+.cover {
+  gap: 6%;
+}
+.cover > div {
+  flex: 1;
+}
+.cover aside {
+  width: 45%;
+  background: white;
+  overflow: hidden;
+}
+.cover aside > div,
+.tiles article {
+  padding: 26px;
+}
+.cover aside img {
+  width: 100%;
+}
+.cover aside,
+.tiles article {
+  border-radius: 24px;
+  border: 2px solid #211b40;
+  box-shadow: 4px 5px #211b40;
+}
+.podoi :is(.intro, .cover, .chapter, .tiles, .reading) :is(h1, h2, h3) {
+  font:
+    bold 30px/1.08 Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  margin: 18px 0;
+  color: #211b40;
+}
+.podoi :is(.intro, .cover, .reading) h1 {
+  font-size: clamp(43px, 5vw, 70px);
+}
+.podoi :is(.cover, .chapter) h2 {
+  font-size: clamp(32px, 4vw, 42px);
+}
+.cover em {
+  color: #cf0058;
+}
+.podoi small {
+  font: bold 12px monospace;
+  letter-spacing: 1.4px;
+  color: #80304c;
+  text-transform: uppercase;
+}
+.podoi :is(.intro, .cover, .reading, .tiles) p {
+  color: #423d54;
+  margin: 14px 0;
+  max-width: 62ch;
+}
+.podoi .cover .action {
+  display: inline-block;
+  background: #c50052;
+  border: 2px solid #211b40;
+  color: white;
+  padding: 13px 20px;
+  border-radius: 32px;
+  box-shadow: 3px 4px #211b40;
+  margin: 16px 0;
+}
+.facts {
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 15px;
+  justify-content: start;
+  margin: 20px 0 4px;
+}
+.facts b {
+  background: #ffdf85;
+  padding: 5px 10px;
+  border-radius: 10px;
+}
+.facts b:nth-child(even) {
+  background: #aee7ff;
+}
+.chapter {
+  border-top: 1px solid;
+  padding: 38px 0;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+.tiles article {
+  background: #a9f0e5;
+  display: flex;
+  flex-direction: column;
+}
+.tiles article:nth-child(3n + 2) {
+  background: #ffdf85;
+}
+.tiles article:nth-child(3n) {
+  background: #ffc2d7;
+}
+.podoi .tiles article a {
+  margin-top: auto;
+  text-decoration: underline;
+  color: #211b40;
+  padding-top: 12px;
+}
+.podoi .reading {
+  max-width: 800px;
+  margin: auto;
+}
+.reading .post-content {
+  color: #312c45;
+}
+.podoi .reading h2 {
+  background: #a9f0e5;
+  width: fit-content;
+  padding: 5px 12px;
+  border-radius: 10px;
+  margin-top: 32px;
+}
+.podoi .reading h2:nth-of-type(2n) {
+  background: #ffdf85;
+}
+.podoi .reading h2:nth-of-type(3n) {
+  background: #aee7ff;
+}
+.podoi .reading h2:nth-of-type(4n) {
+  background: #ffc2d7;
+}
+.reading :is(pre, table) {
+  max-width: 100%;
+  overflow: auto;
+  display: block;
+}
+.reading :not(pre) > code {
+  color: #8d154d;
+  background: #ffe4ed;
+}
+.reading .post-content :is(strong, th, td, blockquote) {
+  color: #211b40;
+}
+@media (max-width: 850px) {
+  .cover {
+    display: block;
+  }
+  .cover,
+  .intro,
+  .reading {
+    padding: 36px 0;
+  }
+  .cover aside {
+    margin-top: 28px;
+    width: 100%;
+  }
+  .tiles {
+    grid-template-columns: 1fr;
+  }
+  .podoi nav {
+    position: relative;
+    gap: 4px 10px;
+    justify-content: start;
+    font-size: 14px;
+    padding: 12px 0;
+  }
+  .podoi nav > a {
+    padding: 10px 2px;
+  }
+  .podoi .logo {
+    width: 100%;
+  }
+  .languages {
+    position: absolute;
+    right: 0;
+    top: 16px;
+  }
+  .chapter {
+    padding: 28px 0;
+  }
+  .cover aside > div,
+  .tiles article {
+    padding: 20px;
+  }
+}
+@media (min-width: 370px) and (max-width: 480px) {
+  .podoi nav { column-gap: 6px; font-size: 13px; }
+  .podoi nav [aria-current=page] { padding-inline: 7px; }
+}

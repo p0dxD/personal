@@ -1,0 +1,2 @@
+- **Podoi:** Inicio, Proyectos, Bitácora, Tutoriales y Sobre mí se pueden recorrer en español e inglés. El selector conserva la sección y busca la traducción publicada.
+- **Seguridad:** Next.js 16.5.3 y cross-spawn 7.1.2 sustituyen las versiones con avisos críticos.

@@ -6,6 +6,7 @@ import MarkdownRenderer from "@/components/MarkdownRenderer";
 import type { Post } from "@/lib/posts";
 import styles from "@/app/admin/studio.module.css";
 import { slugify } from "./slug";
+import MarkdownImport from "./MarkdownImport";
 
 type Props = {
   action: (previous: string, form: FormData) => Promise<string>;
@@ -36,6 +37,14 @@ export default function PostEditor({ action, post, source }: Props) {
       <h1>{post ? "Editar borrador" : source ? "Crear traducción" : "Nueva entrada"}</h1>
       {source && <details><summary>Consultar original · {source.title}</summary>
         <pre lang={source.language}>{source.content}</pre></details>}
+      <MarkdownImport
+        disabled={pending}
+        hasText={Boolean(title || text)}
+        onApply={draft => {
+          setTitle(draft.title);
+          setText(draft.content);
+        }}
+      />
       <form action={save}>
         <div className={styles.columns}>
           <label>Idioma

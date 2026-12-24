@@ -1,0 +1,1 @@
+- **Publicaciones:** En «Importar Markdown» puede revisar un archivo local y usar su texto en una nota o tutorial. Se pide confirmación antes de reemplazar el borrador y se conserva la aprobación por separado.

@@ -1,0 +1,160 @@
+// Run only against an isolated test database. See docs/editor.md.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { readFile, cp } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { setTimeout as delay } from "node:timers/promises";
+import pg from "pg";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const endpoint = "http://127.0.0.1:35203";
+
+test("Report import · isolated PostgreSQL and Next standalone", async (t) => {
+  assert.ok(
+    process.env.TEST_DATABASE_URL,
+    "Set TEST_DATABASE_URL for an isolated database",
+  );
+  const schema = "editor_" + randomUUID().replaceAll("-", "");
+  const url = new URL(process.env.TEST_DATABASE_URL);
+  url.searchParams.set("options", "-c search_path=" + schema);
+  const db = new pg.Client({ connectionString: url.href });
+  await db.connect();
+  await db.query("CREATE SCHEMA " + schema);
+  t.after(async () => {
+    await db.query("DROP SCHEMA " + schema + " CASCADE");
+    await db.end();
+  });
+  await db.query(await readFile("db/schema.sql", "utf8"));
+  await db.query(
+    "INSERT INTO posts (title,slug,content,published) VALUES ('Legacy','legacy','Before migration',true)",
+  );
+  await cp(".next/static", ".next/standalone/.next/static", {
+    recursive: true,
+  });
+  const password = randomUUID();
+  const server = spawn(
+    process.execPath,
+    ["--import", "./tests/fixtures/reports.mjs", ".next/standalone/server.js"],
+    {
+      env: {
+        ...process.env,
+        HOSTNAME: "127.0.0.1",
+        PORT: "35203",
+        DATABASE_URL: url.href,
+        REPORTS_ORIGIN: "https://reports.example.com",
+        REPORTS_READER_TOKEN: randomUUID(),
+        REPORTS_APPS: "shop",
+        ADMIN_PASSWORD: password,
+        SESSION_SECRET: randomUUID(),
+        RENDIMIENTO_STATS_URL: "http://127.0.0.1:1",
+      },
+      stdio: "inherit",
+    },
+  );
+  t.after(() => server.kill());
+  for (let i = 0; i < 80; i++) {
+    if (server.exitCode !== null) throw Error("Test server stopped");
+    if (await fetch(endpoint + "/admin/login").catch(() => null)) break;
+    await delay(100);
+  }
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 850 } });
+  page.setDefaultTimeout(8000);
+  await page.route("**/*", (route) =>
+    route
+      .request()
+      .url()
+      .startsWith(endpoint + "/")
+      ? route.continue()
+      : route.abort(),
+  );
+  const open = (route) => page.goto(endpoint + route);
+  const press = (text) => page.getByRole("button", { name: text }).click();
+  const save = async () => {
+    await press("Guardar borrador");
+    await page.waitForURL("**/review");
+    await page.locator("[name=approve]").waitFor();
+  };
+  const publicPost = (slug) => fetch(endpoint + "/blog/" + slug);
+  await open("/admin/login");
+  await page.fill("[name=password]", password);
+  await page.click("button");
+  await page.waitForURL(endpoint + "/admin");
+  await page.getByText("Legacy", { exact: true }).waitFor();
+  assert.equal((await publicPost("legacy")).status, 200);
+
+  async function load(n) {
+    await open("/admin/informes");
+    await page.fill("[name=version]", String(n));
+    await press("Abrir en el editor");
+  }
+  await t.test(
+    "[encargo 203.1] Only an authorized admin can initiate a read",
+    async () => {
+      assert.equal(
+        (await fetch(endpoint + "/admin/informes", { redirect: "manual" }))
+          .status,
+        307,
+      );
+      await load(98);
+      await page.getByText("No se pudo importar.", { exact: false }).waitFor();
+      assert.equal(
+        (
+          await db.query(
+            "SELECT count(*) FROM posts WHERE report_key IS NOT NULL",
+          )
+        ).rows[0].count,
+        "0",
+      );
+      await load(14);
+      await page.waitForURL("**/edit");
+      const body = await page.inputValue("[name=content]");
+      assert.match(body, /Pedidos publicados: 1/);
+      assert.doesNotMatch(body, /Never display remote text/);
+      const { rows } = await db.query(
+        "SELECT published,slug FROM posts WHERE report_key IS NOT NULL",
+      );
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].published, false);
+      assert.equal((await publicPost(rows[0].slug)).status, 404);
+    },
+  );
+  await t.test(
+    "[encargo 203.2] An offline source does not affect local editing",
+    async () => {
+      await load(99);
+      await page.getByText("No se pudo importar.", { exact: false }).waitFor();
+      assert.equal((await publicPost("legacy")).status, 200);
+      await open("/admin");
+      await page
+        .locator("article")
+        .filter({ hasText: "shop · Versión 14" })
+        .getByText("Editar", { exact: true })
+        .click();
+      await page.fill("[name=content]", "Texto editado localmente");
+      await save();
+    },
+  );
+  await t.test(
+    "[encargo 203.3] A second import preserves the same draft",
+    async () => {
+      await load(14);
+      await page.waitForURL("**/edit");
+      assert.equal(
+        await page.inputValue("[name=content]"),
+        "Texto editado localmente",
+      );
+      assert.equal(
+        (
+          await db.query(
+            "SELECT count(*) FROM posts WHERE report_key IS NOT NULL",
+          )
+        ).rows[0].count,
+        "1",
+      );
+    },
+  );
+});

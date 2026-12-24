@@ -1,0 +1,2 @@
+- **Publicaciones:** El panel permite guardar notas y tutoriales por idioma, revisar cada versión y retirarla sin perder su borrador. Los lectores ven la última revisión aprobada.
+- **Dependencias:** Next.js y su configuración de ESLint se actualizaron de 16.2.4 a 16.5.3 junto con el archivo de versiones fijas de npm.

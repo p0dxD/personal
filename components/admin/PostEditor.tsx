@@ -1,124 +1,87 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState, useState } from "react";
+import Link from "next/link";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
 import type { Post } from "@/lib/posts";
+import styles from "@/app/admin/studio.module.css";
+import { slugify } from "./slug";
 
-type PostEditorProps = {
-  action: (formData: FormData) => void;
+type Props = {
+  action: (previous: string, form: FormData) => Promise<string>;
   post?: Post;
+  source?: Post;
 };
 
-function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
+const outline = {
+  es: "## Qué construí\n\n\n## Qué cambió\n\n\n## Datos\n\n\n## Mejoras\n\n",
+  en: "## What I built\n\n\n## What changed\n\n\n## Data\n\n\n## Improvements\n\n",
+};
 
-export default function PostEditor({ action, post }: PostEditorProps) {
+export default function PostEditor({ action, post, source }: Props) {
+  const [error, save, pending] = useActionState(action, "");
+  const [language, setLanguage] = useState(post?.language ?? (source?.language === "es" ? "en" : "es"));
+  const [section, setSection] = useState(post?.section ?? source?.section ?? "blog");
   const [title, setTitle] = useState(post?.title ?? "");
-  const [slug, setSlug] = useState(post?.slug ?? "");
-  const [slugTouched, setSlugTouched] = useState(Boolean(post));
+  const [slug, setSlug] = useState(post?.slug);
   const [excerpt, setExcerpt] = useState(post?.excerpt ?? "");
   const [tags, setTags] = useState(post?.tags.join(", ") ?? "");
-  const [content, setContent] = useState(post?.content ?? "");
+  const [text, setText] = useState(post?.content);
+  const content = text ?? (section === "blog" ? outline[language] : "");
+  const fixed = Boolean(post || source);
 
   return (
-    <form action={action} className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="title" className="text-sm text-slate-400">
-            Title
+    <main className={styles.studio} lang="es">
+      <Link href="/admin">← Publicaciones</Link>
+      <h1>{post ? "Editar borrador" : source ? "Crear traducción" : "Nueva entrada"}</h1>
+      {source && <details><summary>Consultar original · {source.title}</summary>
+        <pre lang={source.language}>{source.content}</pre></details>}
+      <form action={save}>
+        <div className={styles.columns}>
+          <label>Idioma
+            <select name="language" value={language} disabled={fixed}
+              onChange={e => setLanguage(e.target.value === "es" ? "es" : "en")}>
+              <option value="es">Español</option><option value="en">Inglés</option>
+            </select>
           </label>
-          <input
-            id="title"
-            name="title"
-            required
-            value={title}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              if (!slugTouched) setSlug(slugify(e.target.value));
-            }}
-            className="rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-sm text-white outline-none focus:border-violet-500/50 transition-colors"
-          />
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <label htmlFor="slug" className="text-sm text-slate-400">
-            Slug
+          <label>Sección
+            <select name="section" value={section} disabled={fixed}
+              onChange={e => setSection(e.target.value === "tutorial" ? "tutorial" : "blog")}>
+              <option value="blog">Bitácora</option><option value="tutorial">Tutoriales</option>
+            </select>
           </label>
-          <input
-            id="slug"
-            name="slug"
-            required
-            value={slug}
-            onChange={(e) => {
-              setSlugTouched(true);
-              setSlug(e.target.value);
-            }}
-            className="rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-sm text-white outline-none focus:border-violet-500/50 transition-colors"
-          />
         </div>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <label htmlFor="excerpt" className="text-sm text-slate-400">
-          Excerpt
+        <label>Título
+          <input name="title" required value={title} onChange={e => setTitle(e.target.value)} />
         </label>
-        <input
-          id="excerpt"
-          name="excerpt"
-          value={excerpt}
-          onChange={(e) => setExcerpt(e.target.value)}
-          className="rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-sm text-white outline-none focus:border-violet-500/50 transition-colors"
-        />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <label htmlFor="tags" className="text-sm text-slate-400">
-          Tags (comma-separated)
+        <label>Dirección única por idioma
+          <input name="slug" required readOnly={Boolean(post)} value={slug ?? slugify(title)}
+            onChange={e => setSlug(e.target.value)} />
         </label>
-        <input
-          id="tags"
-          name="tags"
-          value={tags}
-          onChange={(e) => setTags(e.target.value)}
-          className="rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-sm text-white outline-none focus:border-violet-500/50 transition-colors"
-        />
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="content" className="text-sm text-slate-400">
-            Content (Markdown)
+        <label>Resumen
+          <input name="excerpt" value={excerpt} onChange={e => setExcerpt(e.target.value)} />
+        </label>
+        <label>Etiquetas separadas por comas
+          <input name="tags" value={tags} onChange={e => setTags(e.target.value)} />
+        </label>
+        <div className={styles.columns}>
+          <label>Contenido en Markdown
+            <textarea name="content" required value={content} rows={17} lang={language}
+              onChange={e => setText(e.target.value)} />
           </label>
-          <textarea
-            id="content"
-            name="content"
-            required
-            rows={20}
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            className="rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-white font-mono outline-none focus:border-violet-500/50 transition-colors resize-y"
-          />
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <span className="text-sm text-slate-400">Preview</span>
-          <div className="glass rounded-xl p-4 post-content overflow-y-auto max-h-[32rem]">
-            <MarkdownRenderer content={content || "*Nothing to preview yet.*"} />
+          <div><b>Vista previa · {language.toUpperCase()}</b>
+            <div className={styles.preview} lang={language}>
+              <h2>{title}</h2><p>{excerpt}</p>
+              <MarkdownRenderer content={content} />
+            </div>
           </div>
         </div>
-      </div>
-
-      <button
-        type="submit"
-        className="btn-gradient self-start rounded-xl px-7 py-3 text-sm font-semibold text-white shadow-lg"
-      >
-        {post ? "Save changes" : "Create post"}
-      </button>
-    </form>
+        {error && <p role="alert">{error}</p>}
+        <button className={styles.primary} disabled={pending}>
+          {pending ? "Guardando…" : "Guardar borrador y revisar"}
+        </button>
+        <p>La publicación requiere su aprobación en el siguiente paso.</p>
+      </form>
+    </main>
   );
 }

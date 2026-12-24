@@ -12,3 +12,6 @@ CREATE TABLE IF NOT EXISTS posts (
 
 CREATE INDEX IF NOT EXISTS posts_published_created_at_idx
   ON posts (published, created_at DESC);
+
+-- The private editor runs migrations/0001_editor.sql on first use.
+-- Operators may also apply it after this file with a schema-owner account.

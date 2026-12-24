@@ -1,3 +1,4 @@
+import { googleConfig, passwordEnabled } from "./google-config";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -22,7 +23,10 @@ function toBase64Url(bytes: ArrayBuffer | Uint8Array): string {
   const buf = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   let binary = "";
   for (const byte of buf) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
 function fromBase64Url(value: string): Uint8Array {
@@ -39,9 +43,13 @@ async function hmacSign(payload: string): Promise<string> {
     encoder.encode(getSessionSecret()),
     { name: "HMAC", hash: "SHA-256" },
     false,
-    ["sign"]
+    ["sign"],
   );
-  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(payload));
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    encoder.encode(payload),
+  );
   return toBase64Url(signature);
 }
 
@@ -52,26 +60,49 @@ function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
   return diff === 0;
 }
 
-export async function createSessionToken(): Promise<string> {
-  const payload = toBase64Url(
-    encoder.encode(JSON.stringify({ exp: Date.now() + SESSION_MAX_AGE_SECONDS * 1000 }))
-  );
-  return `${payload}.${await hmacSign(payload)}`;
+function sessionInput(payload: string, method: string) {
+  if (method === "password") return payload;
+  const config = googleConfig();
+  if (!config) throw new Error("Google sign-in is disabled");
+  return JSON.stringify([
+    payload,
+    config.clientId,
+    config.email,
+    config.subject,
+  ]);
 }
 
-export async function verifySessionToken(token: string | undefined | null): Promise<boolean> {
+export async function createSessionToken(
+  method: "password" | "google" = "password",
+): Promise<string> {
+  const payload = toBase64Url(
+    encoder.encode(
+      JSON.stringify({
+        method,
+        exp: Date.now() + SESSION_MAX_AGE_SECONDS * 1000,
+      }),
+    ),
+  );
+  return `${payload}.${await hmacSign(sessionInput(payload, method))}`;
+}
+
+export async function verifySessionToken(
+  token: string | undefined | null,
+): Promise<boolean> {
   if (!token) return false;
 
-  const [payload, signature] = token.split(".");
-  if (!payload || !signature) return false;
-
-  const expectedSignature = await hmacSign(payload);
-  if (!constantTimeEqual(fromBase64Url(signature), fromBase64Url(expectedSignature))) {
-    return false;
-  }
-
   try {
-    const { exp } = JSON.parse(new TextDecoder().decode(fromBase64Url(payload)));
+    const parts = token.split(".");
+    if (parts.length !== 2) return false;
+    const [payload, signature] = parts;
+    const { exp, method = "password" } = JSON.parse(
+      new TextDecoder().decode(fromBase64Url(payload)),
+    );
+    if (method !== "google" && (method !== "password" || !passwordEnabled()))
+      return false;
+    const expected = await hmacSign(sessionInput(payload, method));
+    if (!constantTimeEqual(fromBase64Url(signature), fromBase64Url(expected)))
+      return false;
     return typeof exp === "number" && exp > Date.now();
   } catch {
     return false;
@@ -80,13 +111,18 @@ export async function verifySessionToken(token: string | undefined | null): Prom
 
 export function verifyPassword(candidate: string): boolean {
   const adminPassword = process.env.ADMIN_PASSWORD;
-  if (!adminPassword) return false;
-  return constantTimeEqual(encoder.encode(candidate), encoder.encode(adminPassword));
+  if (!passwordEnabled() || !adminPassword) return false;
+  return constantTimeEqual(
+    encoder.encode(candidate),
+    encoder.encode(adminPassword),
+  );
 }
 
-export async function setSessionCookie() {
+export async function setSessionCookie(
+  method: "password" | "google" = "password",
+) {
   const store = await cookies();
-  store.set(SESSION_COOKIE, await createSessionToken(), {
+  store.set(SESSION_COOKIE, await createSessionToken(method), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",

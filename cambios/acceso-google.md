@@ -1,0 +1,1 @@
+- **Editor:** puede iniciar sesión con una cuenta de Google autorizada y retirar el acceso por contraseña después de probarlo. Consulte docs/google.es.md.

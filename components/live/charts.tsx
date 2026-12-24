@@ -6,8 +6,8 @@
 import { useState } from "react";
 import type { DayCount, DayRatio } from "@/lib/rendimiento";
 
-const SERIES = "#3987e5";
-export const STATUS = { good: "#0ca30c", warning: "#fab219", critical: "#d03b3b", none: "rgba(255,255,255,0.08)" };
+const SERIES = "#186fa0";
+export const STATUS = { good: "#05746b", warning: "#bc6400", critical: "#ba254a", none: "#e0dce4" };
 
 function fmtDay(day: string, es: boolean) {
   const [y, m, d] = day.split("-").map(Number);
@@ -21,10 +21,10 @@ function TipBox({ tip }: { tip: Tip }) {
   if (!tip) return null;
   const align = tip.x < 70 ? "translate-x-0" : tip.x > tip.w - 70 ? "-translate-x-full" : "-translate-x-1/2";
   return (
-    <div className={`pointer-events-none absolute -top-14 z-10 ${align} whitespace-nowrap rounded-lg border border-white/10 bg-[#14121c] px-3 py-1.5 text-xs shadow-xl`}
+    <div className={`pointer-events-none absolute -top-14 z-10 ${align} whitespace-nowrap rounded-lg border border-white/10 bg-[#211b40] px-3 py-1.5 text-xs shadow-xl`}
       style={{ left: tip.x }}>
       <div className="font-semibold text-white">{tip.text}</div>
-      {tip.sub && <div className="text-slate-300">{tip.sub}</div>}
+      {tip.sub && <div className="text-[#fff8eb]">{tip.sub}</div>}
     </div>
   );
 }
@@ -42,7 +42,7 @@ export function DeployBars({ days: all, es = false }: { es?: boolean; days: DayC
   return (
     <div className="relative" onMouseLeave={() => setTip(null)}>
       <TipBox tip={tip} />
-      <div className="flex h-36 items-end gap-[2px] border-b border-white/15"
+      <div className="flex h-36 items-end gap-[2px] border-b border-[#211b40]/25"
         role="img" aria-label={es ? `Despliegues diarios de los últimos ${days.length} días. Máximo el ${fmtDay(busiest.day, es)} con ${busiest.n}` : `Deploys per day over the last ${days.length} days; busiest ${fmtDay(busiest.day, es)} with ${busiest.n}`}>
         {days.map((d) => (
           <div key={d.day} className="group relative flex h-full flex-1 items-end justify-center"
@@ -56,7 +56,7 @@ export function DeployBars({ days: all, es = false }: { es?: boolean; days: DayC
           </div>
         ))}
       </div>
-      <div className="mt-1.5 flex justify-between text-[11px] tabular-nums text-slate-300">
+      <div className="mt-1.5 flex justify-between text-[11px] tabular-nums text-[#423d54]">
         <span>{fmtDay(days[0].day, es)}</span>
         <span>{es ? "máximo" : "busiest"} · {fmtDay(busiest.day, es)} · {busiest.n}</span>
         <span>{es ? "hoy" : "today"}</span>
@@ -110,7 +110,7 @@ export function UptimeStrip({ cells: daily, label, hourly, es = false }: { es?: 
 export function UptimeLegend({ es = false }: { es?: boolean }) {
   const stateLabel = states(es);
   return (
-    <div className="flex flex-wrap gap-4 text-xs text-slate-300">
+    <div className="flex flex-wrap gap-4 text-xs text-[#423d54]">
       {(["good", "warning", "critical", "none"] as const).map((s) => (
         <span key={s} className="flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-2.5 rounded-[2px]" style={{ background: STATUS[s] }} />

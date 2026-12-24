@@ -1,0 +1,124 @@
+"use client";
+
+import { useState } from "react";
+import styles from "@/app/admin/studio.module.css";
+
+type Props = {
+  content: string;
+  language: "es" | "en";
+  original?: string;
+  onApply: (value: string) => void;
+};
+
+type Proposal = {
+  previous: string;
+  body: string;
+  warnings: string[];
+};
+
+function Comparison({ before, after }: { before: string; after: string }) {
+  const existing = new Set(before.split("\n"));
+  const proposed = new Set(after.split("\n"));
+  return (
+    <div className={styles.columns}>
+      <div><b>Contenido actual</b>
+        <pre>{before.split("\n").map((line, i) =>
+          <span key={i}>{proposed.has(line) ? line : <del>{line}</del>}{"\n"}</span>)}</pre>
+      </div>
+      <div><b>Propuesta</b>
+        <pre>{after.split("\n").map((line, i) =>
+          <span key={i}>{existing.has(line) ? line : <ins>{line}</ins>}{"\n"}</span>)}</pre>
+      </div>
+    </div>
+  );
+}
+
+export default function EditorialAssistant({ content, language, original, onApply }: Props) {
+  const [open, setOpen] = useState(false);
+  const [material, setMaterial] = useState("");
+  const [mode, setMode] = useState(original ? "translate" : "draft");
+  const [consent, setConsent] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const [error, setError] = useState("");
+  const [proposal, setProposal] = useState<Proposal>();
+  const [undo, setUndo] = useState<Proposal>();
+
+  function select(value: string) {
+    setMaterial(value);
+    setConsent(false);
+    setProposal(undefined);
+    setError("");
+  }
+
+  async function requestProposal() {
+    if (!consent || waiting) return;
+    setConsent(false);
+    setWaiting(true);
+    setError("");
+    setProposal(undefined);
+    try {
+      const response = await fetch("/api/editor/proposal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: material, language, mode, consent }),
+      });
+      const result = await response.json();
+      if (!response.ok) setError(result.error);
+      else setProposal({ previous: content, body: result.proposal, warnings: result.warnings });
+    } catch {
+      setError("Se interrumpió la conexión. Su texto sigue en el editor.");
+    } finally {
+      setWaiting(false);
+    }
+  }
+
+  return (
+    <details onToggle={e => { setOpen(e.currentTarget.open); setConsent(false); }}>
+      <summary>Asistencia opcional de escritura</summary>
+      {open && <>
+        <p>Elija el material para Ollama. Puede quitar datos privados o pegar solo parte de una conversación o un informe.</p>
+        <fieldset disabled={waiting}>
+          <button type="button" onClick={() => select(content)}>Copiar contenido actual</button>{" "}
+          {original && <button type="button" onClick={() => select(original)}>Copiar original</button>}
+          <label>Material que se enviará
+            <textarea rows={6} value={material} onChange={e => select(e.target.value)} />
+          </label>
+          <label>Tarea
+            <select value={mode} onChange={e => { setMode(e.target.value); select(material); }}>
+              <option value="draft">Redactar</option>
+              <option value="translate">Traducir</option>
+            </select>
+          </label>
+          <p>Idioma de destino del borrador · {language === "es" ? "Español" : "Inglés"}</p>
+          {material.length > 16000 && <p role="alert">Reduzca el material a 16 000 caracteres o menos.</p>}
+          <label>
+            <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />{" "}
+            Autorizo enviar este material al servidor de Ollama configurado para esta solicitud.
+          </label>
+          <button type="button" onClick={requestProposal}
+            disabled={!consent || !material.trim() || material.length > 16000 || waiting}>
+            {waiting ? "Preparando propuesta…" : "Solicitar propuesta"}
+          </button>
+        </fieldset>
+        {error && <p role="alert">{error}</p>}
+        {proposal && <article>
+          <h2>Revise los cambios</h2>
+          <p>Las líneas tachadas salen del borrador y las subrayadas se agregan. Verifique las cifras y fuentes contra el material enviado.</p>
+          {proposal.warnings.map(warning => <p role="alert" key={warning}>{warning}</p>)}
+          <Comparison before={proposal.previous} after={proposal.body} />
+          {content !== proposal.previous && <p role="alert">El borrador cambió. Solicite otra propuesta para conservar sus cambios.</p>}
+          <button type="button" disabled={content !== proposal.previous} onClick={() => {
+            setUndo(proposal);
+            onApply(proposal.body);
+            setProposal(undefined);
+          }}>Usar en el editor</button>{" "}
+          <button type="button" onClick={() => setProposal(undefined)}>Descartar</button>
+        </article>}
+        {undo && content === undo.body && <p role="status">
+          El cambio aún no se ha guardado.{" "}
+          <button type="button" onClick={() => { onApply(undo.previous); setUndo(undefined); }}>Deshacer propuesta</button>
+        </p>}
+      </>}
+    </details>
+  );
+}

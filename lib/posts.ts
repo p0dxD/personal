@@ -68,7 +68,7 @@ export type EditorialPost = Post & { has_draft: boolean };
 // Run only from authenticated admin routes. Keep public reads independent of
 // DDL permissions. Operators can pre-apply the same migration if required.
 let migration: Promise<void> | undefined;
-async function prepareEditor() {
+export async function prepareEditor() {
   migration ??= (async () => {
     const { rows } = await query("SELECT to_regclass('post_drafts') AS ready");
     if (!rows[0].ready) {

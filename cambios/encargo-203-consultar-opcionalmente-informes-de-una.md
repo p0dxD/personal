@@ -1,0 +1,1 @@
+- **Editor:** Puede consultar informes de versiones bajo demanda y preparar borradores sin duplicarlos ni publicarlos automáticamente.

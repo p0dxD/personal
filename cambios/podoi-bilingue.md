@@ -1,0 +1,1 @@
+- **Podoi:** Inicio, Proyectos, Bitácora, Tutoriales y Sobre mí se pueden recorrer en español e inglés. El selector conserva la sección y busca la traducción publicada.

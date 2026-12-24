@@ -1,7 +1,15 @@
+import {
+  Site,
+  entryUrl,
+  isTutorial,
+  url,
+  type Entry,
+  type Options,
+} from "@/components/PublicSite";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getPublishedPostBySlug } from "@/lib/posts";
+import { getPublishedPosts, getPublishedPostBySlug } from "@/lib/posts";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
 
 export const dynamic = "force-dynamic";
@@ -22,47 +30,68 @@ export async function generateMetadata({
   };
 }
 
-export default async function BlogPostPage({ params }: { params: Promise<Params> }) {
+export default async function BlogPostPage({
+  params,
+  searchParams,
+}: { params: Promise<Params> } & Options) {
   const { slug } = await params;
-  const post = await getPublishedPostBySlug(slug);
-
+  const post: Entry | null = await getPublishedPostBySlug(slug);
   if (!post) notFound();
-
+  const lang = (await searchParams).lang;
+  const es = lang ? lang === "es" : post.language === "es";
+  const tutorial = isTutorial(post),
+    section = tutorial ? "/tutorials" : "/blog";
+  const translations: Entry[] = post.translation_group
+    ? await getPublishedPosts()
+    : [];
+  const other = translations.find(
+    (p) =>
+      p.translation_group === post.translation_group &&
+      p.language === (es ? "en" : "es"),
+  );
   return (
-    <main className="mesh-bg min-h-screen">
-      <article className="relative px-6 py-28 max-w-3xl mx-auto">
-        <Link
-          href="/blog"
-          className="text-sm text-slate-500 hover:text-cyan-400 transition-colors"
-        >
-          ← Back to blog
+    <Site
+      path={"/blog/" + encodeURIComponent(slug)}
+      active={section}
+      es={es}
+      alternate={other && entryUrl(other)}
+    >
+      <article className="reading">
+        <Link href={url(section, es)}>
+          ←{" "}
+          {tutorial
+            ? es
+              ? "Tutoriales"
+              : "Tutorials"
+            : es
+              ? "Bitácora"
+              : "Build notes"}
         </Link>
-
-        <header className="mt-8 mb-10">
-          <h1 className="text-4xl font-bold gradient-text mb-3">{post.title}</h1>
-          <p className="text-sm text-slate-500">
-            {new Date(post.created_at).toLocaleDateString("en-US", {
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            })}
+        {!other && (post.language ?? "en") !== (es ? "es" : "en") && (
+          <p>
+            {es
+              ? "Este artículo solo está disponible en inglés."
+              : "This article is only available in Spanish."}
           </p>
-          <div className="flex flex-wrap gap-2 mt-4">
+        )}
+        <div lang={post.language ?? "en"}>
+          <h1>{post.title}</h1>
+          <small>
+            {new Date(post.created_at).toLocaleDateString(
+              es ? "es-MX" : "en-US",
+              { dateStyle: "long", timeZone: "UTC" },
+            )}
+          </small>
+          <div className="facts">
             {post.tags.map((tag) => (
-              <span
-                key={tag}
-                className="rounded-lg bg-violet-500/10 border border-violet-500/20 px-2.5 py-0.5 text-xs text-violet-300"
-              >
-                {tag}
-              </span>
+              <b key={tag}>{tag}</b>
             ))}
           </div>
-        </header>
-
-        <div className="glass rounded-2xl p-8 post-content">
-          <MarkdownRenderer content={post.content} />
+          <div className="post-content">
+            <MarkdownRenderer content={post.content} />
+          </div>
         </div>
       </article>
-    </main>
+    </Site>
   );
 }

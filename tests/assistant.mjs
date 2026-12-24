@@ -64,7 +64,17 @@ test("Optional editorial assistance", async t => {
   await page.waitForURL(endpoint + "/admin");
   await page.getByRole("link", { name: "Nueva entrada" }).click();
   await page.locator("[name=content]").waitFor();
-  assert.equal((await page.request.post(endpoint + path, { data: { ...request, consent: false } })).status(), 400);
+  // Send the secure session cookie using Chromium's loopback policy, just
+  // like the editor does. Playwright's API client can omit it over HTTP.
+  const withoutConsent = await page.evaluate(async ({ path, data }) => {
+    const response = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    return response.status;
+  }, { path, data: { ...request, consent: false } });
+  assert.equal(withoutConsent, 400);
   const press = name => page.getByRole("button", { name }).click();
   const send = page.getByRole("button", { name: "Solicitar propuesta" });
   const consent = page.getByRole("checkbox", { name: /Autorizo enviar/ });

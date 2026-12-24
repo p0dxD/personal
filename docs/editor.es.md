@@ -11,3 +11,7 @@ Use PostgreSQL 13 o posterior. Inicie una base nueva con `db/schema.sql`. Las en
 ## Verificación local {#local-verification}
 
 Use una base desechable con permiso para crear esquemas. Configure `TEST_DATABASE_URL` para esa base y ejecute los [comandos de prueba](editor.md#local-verification). La prueba usa el puerto local 35204 y un esquema temporal que elimina al terminar. Comprueba una publicación existente, la edición de tutoriales, el acceso anónimo, la separación de idiomas, la aprobación y el retiro.
+
+## Pruebas en Rendimiento
+
+El paso obligatorio de pruebas ejecuta `sh tests/ci.sh` en la imagen de Playwright indicada en rendimiento.yaml. Usa Linux x64, PostgreSQL temporal por socket local y servicios simulados. Incluye las pruebas de asistencia e informes cuando están presentes en la rama.

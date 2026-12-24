@@ -4,6 +4,9 @@ services:
   - name: podoi-website
     path: .
     language: node
+    test:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      command: sh tests/ci.sh
     port: 3000
     replicas: 2
     domain: joserod.space

@@ -1,0 +1,2 @@
+- **Editor:** Cada ejecución comprueba el acceso con Google y el editor en Chromium con una base de datos temporal antes de construir la imagen.
+- **Asistente:** La prueba de consentimiento usa la sesión del navegador y comprueba que se rechace la solicitud sin autorización.

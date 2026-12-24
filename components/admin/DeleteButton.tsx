@@ -6,13 +6,13 @@ export default function DeleteButton({ action }: { action: () => void }) {
       <button
         type="submit"
         onClick={(e) => {
-          if (!window.confirm("Delete this post? This cannot be undone.")) {
+          if (!window.confirm("¿Eliminar definitivamente esta versión? No se puede deshacer.")) {
             e.preventDefault();
           }
         }}
         className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-500/20 transition-colors"
       >
-        Delete
+        Eliminar
       </button>
     </form>
   );

@@ -1,7 +1,13 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { query } from "@/lib/db";
 
 export type Post = {
   id: number;
+  language: "es" | "en";
+  section: "blog" | "tutorial";
+  translation_group: string;
+  revision: number;
   slug: string;
   title: string;
   excerpt: string;
@@ -57,44 +63,103 @@ export async function getPublishedPostBySlug(slug: string): Promise<Post | null>
   }
 }
 
-export async function getAllPostsForAdmin(): Promise<Post[]> {
-  const result = await query<Post>("SELECT * FROM posts ORDER BY created_at DESC");
-  return result.rows;
+export type EditorialPost = Post & { has_draft: boolean };
+
+// Run only from authenticated admin routes. Keep public reads independent of
+// DDL permissions. Operators can pre-apply the same migration if required.
+let migration: Promise<void> | undefined;
+async function prepareEditor() {
+  migration ??= (async () => {
+    const { rows } = await query("SELECT to_regclass('post_drafts') AS ready");
+    if (!rows[0].ready) {
+      const sql = await readFile(path.join(process.cwd(), "db/migrations/0001_editor.sql"), "utf8");
+      await query(sql);
+    }
+  })().catch((error) => {
+    migration = undefined;
+    throw error;
+  });
+  await migration;
 }
 
-export async function getPostByIdForAdmin(id: number): Promise<Post | null> {
-  const result = await query<Post>("SELECT * FROM posts WHERE id = $1", [id]);
+const editorialQuery = `
+  SELECT p.id, p.slug, p.language, p.section, p.translation_group, p.revision,
+         p.published, p.created_at, d.post_id IS NOT NULL AS has_draft,
+         COALESCE(d.saved_at, p.updated_at) AS updated_at,
+         COALESCE(d.title, p.title) AS title,
+         COALESCE(d.excerpt, p.excerpt) AS excerpt,
+         COALESCE(d.content, p.content) AS content,
+         COALESCE(d.tags, p.tags) AS tags
+    FROM posts p LEFT JOIN post_drafts d ON d.post_id = p.id`;
+
+export async function getAllPostsForAdmin() {
+  await prepareEditor();
+  return (await query<EditorialPost>(editorialQuery + " ORDER BY updated_at DESC")).rows;
+}
+
+export async function getPostByIdForAdmin(id: number) {
+  await prepareEditor();
+  return (await query<EditorialPost>(editorialQuery + " WHERE p.id = $1", [id])).rows[0] ?? null;
+}
+
+export async function createPost(data: PostInput & Pick<Post, "language" | "section">, sourceId?: number) {
+  await prepareEditor();
+  const result = await query<Post>(
+    `INSERT INTO posts (slug, title, excerpt, content, tags, language, section, translation_group)
+     SELECT $1, $2, $3, $4, $5,
+       CASE WHEN src.language = 'en' THEN 'es' WHEN src.language = 'es' THEN 'en' ELSE $6 END,
+       COALESCE(src.section, $7), COALESCE(src.translation_group, gen_random_uuid())
+     FROM (SELECT $8::integer AS source) arg LEFT JOIN posts src ON src.id = arg.source
+     WHERE arg.source IS NULL OR src.id IS NOT NULL
+     RETURNING *`,
+    [data.slug, data.title, data.excerpt, data.content, data.tags, data.language, data.section, sourceId ?? null]
+  );
   return result.rows[0] ?? null;
 }
 
-export async function createPost(data: PostInput): Promise<Post> {
-  const result = await query<Post>(
-    `INSERT INTO posts (slug, title, excerpt, content, tags)
-     VALUES ($1, $2, $3, $4, $5)
-     RETURNING *`,
-    [data.slug, data.title, data.excerpt, data.content, data.tags]
+// Lock the revision in the same statement as the draft write. Saving a draft
+// leaves the last approved snapshot and its permanent address intact.
+export async function updatePost(id: number, revision: number, data: PostInput) {
+  await prepareEditor();
+  const result = await query(
+    `WITH edited AS (
+       UPDATE posts SET revision = revision + 1
+       WHERE id = $1 AND revision = $2 RETURNING id
+     )
+     INSERT INTO post_drafts (post_id, title, excerpt, content, tags)
+       SELECT id, $3, $4, $5, $6 FROM edited
+     ON CONFLICT (post_id) DO UPDATE SET title = EXCLUDED.title, excerpt = EXCLUDED.excerpt,
+       content = EXCLUDED.content, tags = EXCLUDED.tags, saved_at = now()`,
+    [id, revision, data.title, data.excerpt, data.content, data.tags]
   );
-  return result.rows[0];
+  return result.rowCount === 1;
 }
 
-export async function updatePost(id: number, data: PostInput): Promise<Post | null> {
-  const result = await query<Post>(
-    `UPDATE posts
-     SET slug = $2, title = $3, excerpt = $4, content = $5, tags = $6, updated_at = now()
-     WHERE id = $1
-     RETURNING *`,
-    [id, data.slug, data.title, data.excerpt, data.content, data.tags]
+export async function deletePost(id: number, revision: number) {
+  await prepareEditor();
+  return (await query("DELETE FROM posts WHERE id = $1 AND revision = $2 AND NOT published",
+    [id, revision])).rowCount === 1;
+}
+
+export async function setPublished(id: number, revision: number, publish: boolean) {
+  await prepareEditor();
+  if (!publish) {
+    return (await query(
+      "UPDATE posts SET published = false, revision = revision + 1 WHERE id = $1 AND revision = $2 AND published",
+      [id, revision])).rowCount === 1;
+  }
+  const result = await query(
+    `WITH approved AS (
+       UPDATE posts p SET title = d.title, excerpt = d.excerpt, content = d.content,
+         tags = d.tags, published = true, revision = p.revision + 1, updated_at = now()
+       FROM (${editorialQuery}) d
+       WHERE p.id = $1 AND p.revision = $2 AND p.id = d.id
+         AND (NOT p.published OR d.has_draft)
+         AND trim(d.title) <> '' AND trim(d.content) <> ''
+       RETURNING p.id
+     ), cleared AS (
+       DELETE FROM post_drafts WHERE post_id IN (SELECT id FROM approved)
+     ) SELECT id FROM approved`, [id, revision]
   );
-  return result.rows[0] ?? null;
-}
-
-export async function deletePost(id: number): Promise<void> {
-  await query("DELETE FROM posts WHERE id = $1", [id]);
-}
-
-export async function setPublished(id: number, published: boolean): Promise<void> {
-  await query("UPDATE posts SET published = $2, updated_at = now() WHERE id = $1", [
-    id,
-    published,
-  ]);
+  return result.rowCount === 1;
 }

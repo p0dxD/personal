@@ -1,0 +1,23 @@
+# Private publishing
+
+Sign in at `/admin`. In **Nueva entrada**, choose the language and section. A build note starts with four suggested headings. Tutorials start blank. The address must be unique and stays fixed after creation. Use **Guardar borrador y revisar** to save the article privately. After reading the preview, check the approval box and choose **Publicar esta revisión**.
+
+Use **Crear versión en inglés** or **Crear versión en español** to link a translation. Each language has a separate address, draft and approval. Editing a published entry leaves the last approved text public. A stale tab cannot publish a newer revision. Copy unsaved changes before reloading a stale form. **Retirar del sitio** removes just that language from public view and preserves its draft. Permanent deletion is available only when it is offline.
+
+## Database and upgrades
+
+Use PostgreSQL 13 or later. Initialize a new database with `db/schema.sql`. Existing databases retain their addresses and are classified as English build notes. The first authorized editor request runs `db/migrations/0001_editor.sql` once under a transaction advisory lock. If the web role cannot alter the schema, run this file with the schema owner before deployment and grant the web role read and write privileges on `post_drafts`. The old site can continue reading the original posts table. Only use the new editor for changes once the rollout finishes. Keep both tables on rollback. The site needs its own database and existing admin session settings. No Rendimiento connection is required for editing.
+
+## Local verification
+
+Use a disposable database where the test account may create a schema, never a live database. Install Playwright and Chromium locally, set `TEST_DATABASE_URL` for that database and run:
+
+```sh
+npm ci
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+npm run build
+node --test tests/editor.mjs
+```
+
+The test launches the standalone build on loopback port 35204 and creates then drops a random test schema. It checks an existing publication, offline tutorial editing, anonymous access, separate translations, approval of revisions and withdrawal.

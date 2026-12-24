@@ -4,66 +4,70 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import * as posts from "@/lib/posts";
+import { slugify } from "@/components/admin/slug";
 
-function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
-function readPostInput(formData: FormData): posts.PostInput {
-  const title = String(formData.get("title") ?? "").trim();
-  const rawSlug = String(formData.get("slug") ?? "").trim();
-  const excerpt = String(formData.get("excerpt") ?? "").trim();
-  const content = String(formData.get("content") ?? "");
-  const tags = String(formData.get("tags") ?? "")
-    .split(",")
-    .map((tag) => tag.trim())
-    .filter(Boolean);
-
-  return {
+export async function saveDraftAction(
+  id: number | null,
+  revision: number,
+  sourceId: number | undefined,
+  _previous: string,
+  form: FormData
+): Promise<string> {
+  await requireAdmin();
+  const value = (key: string) => String(form.get(key) ?? "").trim();
+  const title = value("title");
+  const data = {
     title,
-    slug: slugify(rawSlug || title),
-    excerpt,
-    content,
-    tags,
+    slug: slugify(value("slug") || title),
+    excerpt: value("excerpt"),
+    content: String(form.get("content") ?? ""),
+    tags: value("tags").split(",").map(tag => tag.trim()).filter(Boolean),
   };
+  if (!title || (!id && !data.slug) || !data.content.trim()) {
+    return "Escriba un título, una dirección válida y el contenido.";
+  }
+
+  let savedId = id;
+  try {
+    if (id) {
+      if (!await posts.updatePost(id, revision, data)) {
+        return "La revisión cambió. Copie su texto y vuelva a abrir la entrada antes de guardar.";
+      }
+    } else {
+      const created = await posts.createPost({
+        ...data,
+        language: value("language") === "en" ? "en" : "es",
+        section: value("section") === "tutorial" ? "tutorial" : "blog",
+      }, sourceId);
+      if (!created) return "Ya no existe la entrada original. Abra el editor de nuevo.";
+      savedId = created.id;
+    }
+  } catch (error) {
+    if ((error as {code?: string}).code === "23505") {
+      return "Esa dirección o traducción ya existe. Revise el panel o cambie la dirección.";
+    }
+    return "No se pudo guardar. Conserve su texto e inténtelo de nuevo.";
+  }
+  revalidatePath("/admin");
+  redirect(`/admin/posts/${savedId}/review`);
 }
 
-export async function createPostAction(formData: FormData) {
+export async function deletePostAction(id: number, revision: number) {
   await requireAdmin();
-  const data = readPostInput(formData);
-  await posts.createPost(data);
+  if (!await posts.deletePost(id, revision)) redirect("/admin?conflict=1");
   revalidatePath("/admin");
-  revalidatePath("/blog");
-  revalidatePath("/");
+}
+
+export async function withdrawAction(id: number, revision: number) {
+  await requireAdmin();
+  if (!await posts.setPublished(id, revision, false)) redirect("/admin?conflict=1");
+  revalidatePath("/", "layout");
+}
+
+export async function approveAction(id: number, revision: number, form: FormData) {
+  await requireAdmin();
+  if (form.get("approve") !== "yes") redirect(`/admin/posts/${id}/review`);
+  if (!await posts.setPublished(id, revision, true)) redirect("/admin?conflict=1");
+  revalidatePath("/", "layout");
   redirect("/admin");
-}
-
-export async function updatePostAction(id: number, formData: FormData) {
-  await requireAdmin();
-  const data = readPostInput(formData);
-  await posts.updatePost(id, data);
-  revalidatePath("/admin");
-  revalidatePath("/blog");
-  revalidatePath("/");
-  redirect("/admin");
-}
-
-export async function deletePostAction(id: number) {
-  await requireAdmin();
-  await posts.deletePost(id);
-  revalidatePath("/admin");
-  revalidatePath("/blog");
-  revalidatePath("/");
-}
-
-export async function setPublishedAction(id: number, published: boolean) {
-  await requireAdmin();
-  await posts.setPublished(id, published);
-  revalidatePath("/admin");
-  revalidatePath("/blog");
-  revalidatePath("/");
 }

@@ -1,0 +1,1 @@
+- **Publicaciones:** El panel permite guardar notas y tutoriales por idioma, revisar cada versión y retirarla sin perder su borrador. Los lectores ven la última revisión aprobada.

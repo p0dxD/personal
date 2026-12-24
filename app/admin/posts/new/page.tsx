@@ -1,16 +1,16 @@
+import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
+import { getPostByIdForAdmin } from "@/lib/posts";
 import PostEditor from "@/components/admin/PostEditor";
-import { createPostAction } from "@/app/admin/posts/actions";
+import { saveDraftAction } from "@/app/admin/posts/actions";
 
-export const dynamic = "force-dynamic";
-
-export default async function NewPostPage() {
+export default async function NewPostPage({
+  searchParams,
+}: { searchParams: Promise<{ from?: string }> }) {
   await requireAdmin();
-
-  return (
-    <main className="mesh-bg min-h-screen px-6 py-16 max-w-4xl mx-auto">
-      <h1 className="text-3xl font-bold gradient-text mb-8">New Post</h1>
-      <PostEditor action={createPostAction} />
-    </main>
-  );
+  const { from } = await searchParams;
+  if (from && !/^[1-9]\d{0,8}$/.test(from)) notFound();
+  const source = from ? await getPostByIdForAdmin(Number(from)) : undefined;
+  if (from && !source) notFound();
+  return <PostEditor source={source ?? undefined} action={saveDraftAction.bind(null, null, 0, source?.id)} />;
 }

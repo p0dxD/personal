@@ -1,0 +1,124 @@
+// Use only with an isolated TEST_DATABASE_URL. No real model or credentials.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { createServer } from "node:http";
+import { readFile, cp } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { setTimeout as delay } from "node:timers/promises";
+import pg from "pg";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const endpoint = "http://127.0.0.1:35201";
+const path = "/api/editor/proposal";
+
+test("Optional editorial assistance", async t => {
+  assert.ok(process.env.TEST_DATABASE_URL, "Use an isolated database");
+  const schema = "assistant_" + randomUUID().replaceAll("-", "");
+  const url = new URL(process.env.TEST_DATABASE_URL);
+  url.searchParams.set("options", "-c search_path=" + schema);
+  const db = new pg.Client({ connectionString: url.href });
+  await db.connect();
+  await db.query("CREATE SCHEMA " + schema);
+  t.after(async () => {
+    await db.query("DROP SCHEMA " + schema + " CASCADE");
+    await db.end();
+  });
+  await db.query(await readFile("db/schema.sql", "utf8"));
+  const calls = [];
+  let fail = false;
+  const provider = createServer(async (req, res) => {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    calls.push({ path: req.url, ...JSON.parse(body) });
+    if (fail) return res.writeHead(503).end("private provider detail");
+    res.end(JSON.stringify({ message: { content: "## Example\n\nNew result 54" } }));
+  });
+  await new Promise(resolve => provider.listen(0, "127.0.0.1", resolve));
+  t.after(() => provider.close());
+  await cp(".next/static", ".next/standalone/.next/static", { recursive: true });
+  const password = randomUUID();
+  const server = spawn(process.execPath, [".next/standalone/server.js"], {
+    env: { ...process.env, HOSTNAME: "127.0.0.1", PORT: "35201", DATABASE_URL: url.href,
+      ADMIN_PASSWORD: password, ADMIN_GOOGLE_ONLY: "false", SESSION_SECRET: randomUUID(),
+      PODOI_OLLAMA_ORIGIN: "http://127.0.0.1:" + provider.address().port, PODOI_OLLAMA_MODEL: "stub" },
+    stdio: "inherit",
+  });
+  t.after(() => server.kill());
+  for (let i = 0; i < 80; i++) {
+    if (server.exitCode !== null) throw Error("Test server stopped");
+    if (await fetch(endpoint + "/admin/login").catch(() => null)) break;
+    await delay(100);
+  }
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 850 } });
+  page.setDefaultTimeout(8000);
+  await page.route("**/*", r => r.request().url().startsWith(endpoint + "/") ? r.continue() : r.abort());
+  const request = { text: "example", language: "es", mode: "draft", consent: true };
+  assert.equal((await page.request.post(endpoint + path, { data: request })).status(), 401);
+  await page.goto(endpoint + "/admin/login");
+  await page.fill("[name=password]", password);
+  await page.click("button");
+  await page.waitForURL(endpoint + "/admin");
+  await page.getByRole("link", { name: "Nueva entrada" }).click();
+  await page.locator("[name=content]").waitFor();
+  assert.equal((await page.request.post(endpoint + path, { data: { ...request, consent: false } })).status(), 400);
+  const press = name => page.getByRole("button", { name }).click();
+  const send = page.getByRole("button", { name: "Solicitar propuesta" });
+  const consent = page.getByRole("checkbox", { name: /Autorizo enviar/ });
+  const content = page.locator("[name=content]");
+  const source = "Según https://example.com/data hubo 42 viajes.";
+  const current = "Private draft";
+  await t.test("[encargo 201.1] Review changes without losing the original", async () => {
+    await page.selectOption("[name=language]", "en");
+    await page.fill("[name=title]", "Private title");
+    await content.fill(current);
+    await page.getByText("Asistencia opcional de escritura").click();
+    await page.getByLabel("Material que se enviará").fill(source);
+    await page.getByLabel("Tarea").selectOption("translate");
+    assert.equal(await send.isDisabled(), true);
+    assert.equal(calls.length, 0);
+    await consent.check();
+    await send.click();
+    await page.getByText("Revise los cambios").waitFor();
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].path, "/api/chat");
+    assert.equal(calls[0].model, "stub");
+    assert.match(calls[0].messages[0].content, /Translate faithfully in English/);
+    assert.equal(calls[0].messages[1].content, source);
+    assert.doesNotMatch(JSON.stringify(calls), /Private/);
+    assert.equal(await content.inputValue(), current);
+    assert.equal(await consent.isChecked(), false);
+    await page.getByText(/Cifras ausentes.*42/).waitFor();
+    await page.getByText(/Cifras sin respaldo.*54/).waitFor();
+    await page.locator("ins").filter({ hasText: "https://example.com/data" }).waitFor();
+    await page.locator("del").filter({ hasText: current }).waitFor();
+    assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+    await content.fill("Concurrent edit");
+    assert.ok(await page.getByRole("button", { name: "Usar en el editor" }).isDisabled());
+    await press("Descartar");
+    assert.equal(await content.inputValue(), "Concurrent edit");
+  });
+
+  await t.test("[encargo 201.2] Applying a suggestion never saves or publishes", async () => {
+    await consent.check();
+    await send.click();
+    await press("Usar en el editor");
+    assert.match(await content.inputValue(), /New result 54/);
+    assert.equal((await db.query("SELECT * FROM posts")).rowCount, 0);
+    assert.equal((await db.query("SELECT * FROM post_drafts")).rowCount, 0);
+    await press("Deshacer propuesta");
+    assert.equal(await content.inputValue(), "Concurrent edit");
+    fail = true;
+    await consent.check();
+    await send.click();
+    await page.getByText(/No se obtuvo una propuesta/).waitFor();
+    await content.fill("Manual edit");
+    await press("Guardar borrador");
+    await page.waitForURL("**/review");
+    await page.getByText("Manual edit").waitFor();
+    assert.equal((await db.query("SELECT * FROM posts WHERE published")).rowCount, 0);
+  });
+});

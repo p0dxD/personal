@@ -63,7 +63,7 @@ export default function EditorialAssistant({ content, language, original, onAppl
         body: JSON.stringify({ text: material, language, mode, consent }),
       });
       const result = await response.json();
-      if (!response.ok) setError(result.error);
+      if (!response.ok || result.error) setError(result.error || "No se obtuvo una propuesta. Su texto sigue en el editor.");
       else setProposal({ previous: content, body: result.proposal, warnings: result.warnings });
     } catch {
       setError("Se interrumpió la conexión. Su texto sigue en el editor.");
@@ -97,7 +97,7 @@ export default function EditorialAssistant({ content, language, original, onAppl
           </label>
           <button type="button" onClick={requestProposal}
             disabled={!consent || !material.trim() || material.length > 16000 || waiting}>
-            {waiting ? "Preparando propuesta…" : "Solicitar propuesta"}
+            {waiting ? "Preparando propuesta… Puede tardar hasta tres minutos." : "Solicitar propuesta"}
           </button>
         </fieldset>
         {error && <p role="alert">{error}</p>}

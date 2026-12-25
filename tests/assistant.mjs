@@ -32,6 +32,7 @@ test("Optional editorial assistance", async t => {
     let body = "";
     for await (const chunk of req) body += chunk;
     calls.push({ path: req.url, ...JSON.parse(body) });
+    if (calls.at(-1).messages[1].content === "Slow response") await delay(65000);
     if (fail) return res.writeHead(503).end("private provider detail");
     res.end(JSON.stringify({ message: { content: "## Example\n\nNew result 54" } }));
   });
@@ -96,6 +97,7 @@ test("Optional editorial assistance", async t => {
     assert.equal(calls.length, 1);
     assert.equal(calls[0].path, "/api/chat");
     assert.equal(calls[0].model, "stub");
+    assert.equal(calls[0].think, false);
     assert.match(calls[0].messages[0].content, /Translate faithfully in English/);
     assert.equal(calls[0].messages[1].content, source);
     assert.doesNotMatch(JSON.stringify(calls), /Private/);
@@ -112,7 +114,7 @@ test("Optional editorial assistance", async t => {
     assert.equal(await content.inputValue(), "Concurrent edit");
   });
 
-  await t.test("[encargo 201.2] Applying a suggestion never saves or publishes", async () => {
+  await t.test("[encargo 201.2] Applying a suggestion never saves or publishes", async t => {
     await consent.check();
     await send.click();
     await press("Usar en el editor");
@@ -121,6 +123,27 @@ test("Optional editorial assistance", async t => {
     assert.equal((await db.query("SELECT * FROM post_drafts")).rowCount, 0);
     await press("Deshacer propuesta");
     assert.equal(await content.inputValue(), "Concurrent edit");
+    await t.test("A proposal survives the old 60-second limit", async () => {
+      const result = await page.evaluate(async ({ path, data }) => {
+        const response = await fetch(path, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let body = "", pulses = 0;
+        while (true) {
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          const text = decoder.decode(chunk.value, { stream: true });
+          if (!text.trim()) pulses++;
+          body += text;
+        }
+        return { pulses, proposal: JSON.parse(body).proposal };
+      }, { path, data: { ...request, text: "Slow response" } });
+      assert.ok(result.pulses >= 2);
+      assert.match(result.proposal, /New result 54/);
+    });
     fail = true;
     await consent.check();
     await send.click();

@@ -19,7 +19,7 @@ export async function POST(request: Request) {
       !["es", "en"].includes(input.language) || !["draft", "translate"].includes(input.mode)) {
     return reply({ error: "Revise el texto y autorice el envío de esta solicitud." }, 400);
   }
-  const origin = process.env.PODOI_OLLAMA_ORIGIN?.trim();
+  const origin = process.env.PODOI_OLLAMA_ORIGIN?.trim() ?? "";
   const model = process.env.PODOI_OLLAMA_MODEL?.trim();
   if (!origin || !model) {
     return reply({ error: "La asistencia está desactivada. Puede seguir escribiendo a mano." }, 503);
@@ -34,30 +34,59 @@ export async function POST(request: Request) {
     "Never invent facts. Mark any missing figures with " +
       (input.language === "es" ? "[dato por confirmar]" : "[figure to confirm]") + ".",
   ].join(" ");
-  try {
-    const base = new URL(origin);
-    if (base.origin !== origin || !["https:", "http:"].includes(base.protocol)) {
-      throw new Error("Invalid origin");
+  const stop = new AbortController();
+  const deadline = AbortSignal.timeout(180_000);
+  const signal = AbortSignal.any([request.signal, stop.signal, deadline]);
+  const encoder = new TextEncoder();
+  // JSON allows leading whitespace. Keep idle proxies alive without exposing
+  // partial proposals or the model's reasoning to the editor.
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      const ping = () => { if (!stop.signal.aborted) controller.enqueue(encoder.encode(" ".repeat(1024) + "\n")); };
+      ping();
+      const timer = setInterval(ping, 10_000);
+      void generate().then(result => {
+        if (!stop.signal.aborted) {
+          controller.enqueue(encoder.encode(JSON.stringify(result)));
+          controller.close();
+        }
+      }).finally(() => clearInterval(timer));
+    },
+    cancel() { stop.abort(); },
+  });
+  return new Response(body, { headers: {
+    "Content-Type": "application/json", "Cache-Control": "no-store, no-transform",
+    "X-Accel-Buffering": "no",
+  } });
+
+  async function generate() {
+    try {
+      const base = new URL(origin);
+      if (base.origin !== origin || !["https:", "http:"].includes(base.protocol)) {
+        throw new Error("Invalid origin");
+      }
+      const result = await fetch(new URL("/api/chat", base), {
+        method: "POST",
+        redirect: "error",
+        cache: "no-store",
+        signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model, stream: false, think: false,
+          messages: [{ role: "system", content: system }, { role: "user", content: input.text }],
+          options: { temperature: 0.2, num_predict: 6000 },
+        }),
+      });
+      if (!result.ok) throw new Error("Unavailable");
+      const data = await result.json();
+      const proposal = data?.message?.content;
+      if (data?.done_reason === "length" || typeof proposal !== "string" ||
+          !proposal.trim() || proposal.length > 32000) throw new Error("Invalid proposal");
+      return reviewEvidence(input.text, proposal.trim(), input.language);
+    } catch {
+      return { error: deadline.aborted
+        ? "Ollama tardó más de tres minutos. Pruebe con un fragmento más corto. Su texto sigue en el editor."
+        : "No se obtuvo una propuesta completa. Puede seguir editando o intentarlo de nuevo." };
     }
-    const result = await fetch(new URL("/api/chat", base), {
-      method: "POST",
-      redirect: "error",
-      cache: "no-store",
-      signal: AbortSignal.timeout(60000),
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model, stream: false,
-        messages: [{ role: "system", content: system }, { role: "user", content: input.text }],
-        options: { temperature: 0.2, num_predict: 6000 },
-      }),
-    });
-    if (!result.ok) throw new Error("Unavailable");
-    const data = await result.json();
-    const proposal = data?.message?.content;
-    if (data?.done_reason === "length" || typeof proposal !== "string" ||
-        !proposal.trim() || proposal.length > 32000) throw new Error("Invalid proposal");
-    return reply(reviewEvidence(input.text, proposal.trim(), input.language));
-  } catch {
-    return reply({ error: "No se obtuvo una propuesta completa. Puede seguir editando o intentarlo de nuevo." }, 502);
   }
 }

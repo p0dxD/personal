@@ -1,0 +1,1 @@
+- **Editor:** La asistencia mantiene la conexión activa hasta tres minutos y desactiva el razonamiento extendido de Ollama.

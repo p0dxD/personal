@@ -13,7 +13,7 @@ Assistance is off by default. Set both private environment variables and restart
 - `PODOI_OLLAMA_ORIGIN` is a trusted server origin such as `https://ollama.example.com`. Omit credentials, path and trailing slash. Use HTTPS on shared networks.
 - `PODOI_OLLAMA_MODEL` names a model already installed on that server.
 
-Podoi calls `/api/chat` without following redirects. Rendimiento is not required. Review your chosen server’s data retention and privacy practices. On failure, timeout after one minute or missing configuration, the draft stays editable. Continue writing and save manually. Unset the variables to disable requests.
+Podoi disables extended thinking and keeps the connection active while waiting. It calls `/api/chat` without following redirects. Rendimiento is not required. Review your chosen server’s data retention and privacy practices. On failure, timeout after three minutes or missing configuration, the draft stays editable. Continue writing and save manually. Unset the variables to disable requests.
 
 ## Verification
 

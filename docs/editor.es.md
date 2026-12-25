@@ -15,3 +15,5 @@ Use una base desechable con permiso para crear esquemas. Configure `TEST_DATABAS
 ## Pruebas en Rendimiento
 
 El paso obligatorio de pruebas ejecuta `sh tests/ci.sh` en la imagen de Playwright indicada en rendimiento.yaml. Usa Linux x64, PostgreSQL temporal por socket local y servicios simulados. Incluye las pruebas de asistencia e informes cuando están presentes en la rama.
+
+En la página pública, el título de la entrada es el único encabezado principal. Si el Markdown comienza con el mismo título se omite esa repetición. Las listas con guiones bajo «Qué cambió» se presentan numeradas. El tiempo de lectura se estima con 220 palabras por minuto.

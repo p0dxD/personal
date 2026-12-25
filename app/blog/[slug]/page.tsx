@@ -12,6 +12,11 @@ import type { Metadata } from "next";
 import { getPublishedPosts, getPublishedPostBySlug } from "@/lib/posts";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
 
+import { Fraunces, Source_Sans_3 } from "next/font/google";
+
+const display = Fraunces({ subsets: ["latin"], weight: "600", variable: "--article-display" });
+const body = Source_Sans_3({ subsets: ["latin"], variable: "--article-body" });
+
 export const dynamic = "force-dynamic";
 
 type Params = { slug: string };
@@ -37,6 +42,7 @@ export default async function BlogPostPage({
   const { slug } = await params;
   const post: Entry | null = await getPublishedPostBySlug(slug);
   if (!post) notFound();
+  const minutes = Math.max(1, Math.ceil(post.content.trim().split(/\s+/).length / 220));
   const lang = (await searchParams).lang;
   const es = lang ? lang === "es" : post.language === "es";
   const tutorial = isTutorial(post),
@@ -56,7 +62,7 @@ export default async function BlogPostPage({
       es={es}
       alternate={other && entryUrl(other)}
     >
-      <article className="reading">
+      <article className={`reading ${display.variable} ${body.variable}`}>
         <Link href={url(section, es)}>
           ←{" "}
           {tutorial
@@ -81,6 +87,7 @@ export default async function BlogPostPage({
               es ? "es-MX" : "en-US",
               { dateStyle: "long", timeZone: "UTC" },
             )}
+            {" · "}{minutes} {es ? "min de lectura" : "min read"}
           </small>
           <div className="facts">
             {post.tags.map((tag) => (
@@ -88,7 +95,7 @@ export default async function BlogPostPage({
             ))}
           </div>
           <div className="post-content">
-            <MarkdownRenderer content={post.content} />
+            <MarkdownRenderer content={post.content} articleTitle={post.title} />
           </div>
         </div>
       </article>

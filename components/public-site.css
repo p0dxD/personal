@@ -182,28 +182,67 @@
   padding-top: 12px;
 }
 .podoi .reading {
-  max-width: 800px;
+  max-width: 790px;
   margin: auto;
+  font: 400 clamp(17px, 1.5vw, 19px)/1.65 var(--article-body), Arial, sans-serif;
+}
+.podoi .reading :is(h1,h2,h3) {
+  font: 600 21px/1.3 var(--article-display), Georgia, serif;
+  letter-spacing: -.025em;
+  margin: 1.4em 0 .55em;
+  text-wrap: pretty;
+}
+.podoi .reading h1 {
+  font-size: clamp(27px, 3vw, 37px);
+  line-height: 1.22;
+  margin: 22px 0 14px;
+  text-wrap: balance;
+}
+.podoi .reading h2 { font-size: clamp(23px, 2vw, 26px) }
+.podoi .reading small {
+  font: 400 15px/1.5 var(--article-body), Arial, sans-serif;
+  color: #655767;
+  text-transform: none;
+  letter-spacing: 0;
 }
 .reading .post-content {
   color: #312c45;
+  margin-top: 24px;
+  border-top: 1px solid #211b4033;
+  padding-top: 22px;
 }
-.podoi .reading h2 {
+.podoi .reading .post-content > :first-child { margin-top: 0 }
+.podoi .reading .post-content p { max-width: 69ch }
+.reading .post-content :is(ul,ol) { list-style: revert; padding-left: 1.4em }
+.reading .post-content ul.release-changes {
+  list-style: none;
+  padding: 0;
+  counter-reset: change;
+  background: #fffefa;
+  border: 1.5px solid #211b40;
+  border-radius: 18px;
+  box-shadow: 3px 4px #211b40;
+  margin: 16px 4px 30px 0;
+}
+.release-changes > li {
+  position: relative;
+  counter-increment: change;
+  padding: 1.1em 1em 1.1em 3.9em;
+}
+.release-changes > li + li { border-top: 1px solid #ded9d3 }
+.release-changes > li::before {
+  content: counter(change, decimal-leading-zero);
+  position: absolute;
+  left: 1em;
+  top: 1.2em;
   background: #a9f0e5;
-  width: fit-content;
-  padding: 5px 12px;
+  border: 1.5px solid #211b40;
   border-radius: 10px;
-  margin-top: 32px;
+  font: 700 15px/34px var(--article-body), sans-serif;
+  text-align: center;
+  min-width: 34px;
 }
-.podoi .reading h2:nth-of-type(2n) {
-  background: #ffdf85;
-}
-.podoi .reading h2:nth-of-type(3n) {
-  background: #aee7ff;
-}
-.podoi .reading h2:nth-of-type(4n) {
-  background: #ffc2d7;
-}
+.release-changes > li:nth-child(even)::before { background: #ffdf85 }
 .reading :is(pre, table) {
   max-width: 100%;
   overflow: auto;
@@ -272,3 +311,12 @@
 .lab-stats > .lab-card:nth-child(4n + 2) { background: #aee7ff; }
 .lab-stats > .lab-card:nth-child(4n + 3) { background: #ffdf85; }
 .lab-stats > .lab-card:nth-child(4n) { background: #ffc2d7; }
+
+/* Override the old dark-theme Markdown colors on the cream article page. */
+.reading .post-content :is(ul, ol, h4, h5, h6) { color: #312c45 }
+.reading .post-content pre { background: #211b40; color: #fff8eb }
+.reading .facts:empty { display: none }
+.podoi .reading .post-content > h2:first-child {
+  font: 600 1.08em/1.4 var(--article-body), Arial, sans-serif;
+  letter-spacing: normal;
+}

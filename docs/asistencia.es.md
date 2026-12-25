@@ -13,7 +13,7 @@ La asistencia está apagada por omisión. Para activarla configure ambas variabl
 - `PODOI_OLLAMA_ORIGIN` es el origen de un servidor de confianza, por ejemplo `https://ollama.example.com`, sin ruta, credenciales ni barra final. Use HTTPS en redes compartidas.
 - `PODOI_OLLAMA_MODEL` es el nombre de un modelo ya instalado en ese servidor.
 
-Podoi llama a `/api/chat` sin seguir redirecciones. No usa Rendimiento. Aplique las reglas de privacidad y retención del servidor elegido. Si el servicio tarda más de un minuto, falla o está desactivado, el texto se conserva en el editor. Puede seguir escribiendo y guardar a mano. Quite las variables para desactivar las solicitudes.
+Podoi desactiva el razonamiento extendido y mantiene activa la conexión mientras espera. Llama a `/api/chat` sin seguir redirecciones. No usa Rendimiento. Aplique las reglas de privacidad y retención del servidor elegido. Si el servicio tarda más de tres minutos, falla o está desactivado, el texto se conserva en el editor. Puede seguir escribiendo y guardar a mano. Quite las variables para desactivar las solicitudes.
 
 ## Pruebas
 

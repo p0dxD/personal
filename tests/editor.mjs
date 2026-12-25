@@ -71,6 +71,7 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
       assert.equal(await page.locator("article h1").count(), 1);
       assert.equal(await page.locator("article h2").count(), 2);
       assert.equal(await page.locator(".release-changes > li").count(), 2);
+      assert.equal(await page.locator(".release-changes > li").first().evaluate(el => getComputedStyle(el).color), "rgb(49, 44, 69)");
       assert.match(await page.locator("article h1").evaluate(el => getComputedStyle(el).fontFamily), /Fraunces/i);
       assert.match(await page.locator(".post-content p").first().evaluate(el => getComputedStyle(el).fontFamily), /Source.Sans.3/i);
       assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));

@@ -311,3 +311,12 @@
 .lab-stats > .lab-card:nth-child(4n + 2) { background: #aee7ff; }
 .lab-stats > .lab-card:nth-child(4n + 3) { background: #ffdf85; }
 .lab-stats > .lab-card:nth-child(4n) { background: #ffc2d7; }
+
+/* Override the old dark-theme Markdown colors on the cream article page. */
+.reading .post-content :is(ul, ol, h4, h5, h6) { color: #312c45 }
+.reading .post-content pre { background: #211b40; color: #fff8eb }
+.reading .facts:empty { display: none }
+.podoi .reading .post-content > h2:first-child {
+  font: 600 1.08em/1.4 var(--article-body), Arial, sans-serif;
+  letter-spacing: normal;
+}

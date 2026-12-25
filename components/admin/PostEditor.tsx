@@ -93,7 +93,14 @@ export default function PostEditor({ action, post, source, report }: Props) {
           </div>
         </div>
         <EditorialAssistant key={language + section} content={content} language={language}
-          original={source?.content} onApply={setText} />
+          fields={{title, excerpt, tags}} original={source} onApply={(body, fields) => {
+            setText(body);
+            if (fields) {
+              setTitle(fields.title);
+              setExcerpt(fields.excerpt);
+              setTags(fields.tags);
+            }
+          }} />
         {missing && <p role="status">{missing} para guardar el borrador.</p>}
         {error && <p role="alert">{error}</p>}
         <button className={styles.primary} disabled={pending}>

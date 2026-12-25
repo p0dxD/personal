@@ -3,15 +3,25 @@
 import { useState } from "react";
 import styles from "@/app/admin/studio.module.css";
 
+import type { Post } from "@/lib/posts";
+
+type Fields = { title: string; excerpt: string; tags: string };
+function describe(fields: Fields) {
+  return "Título: " + fields.title + "\nResumen: " + fields.excerpt + "\nEtiquetas: " + fields.tags;
+}
+
 type Props = {
   content: string;
   language: "es" | "en";
-  original?: string;
-  onApply: (value: string) => void;
+  fields: Fields;
+  original?: Post;
+  onApply: (value: string, fields?: Fields) => void;
 };
 
 type Proposal = {
   previous: string;
+  previousFields: Fields;
+  fields?: Fields;
   body: string;
   warnings: string[];
 };
@@ -33,7 +43,7 @@ function Comparison({ before, after }: { before: string; after: string }) {
   );
 }
 
-export default function EditorialAssistant({ content, language, original, onApply }: Props) {
+export default function EditorialAssistant({ content, language, fields, original, onApply }: Props) {
   const [open, setOpen] = useState(false);
   const [material, setMaterial] = useState("");
   const [mode, setMode] = useState(original ? "translate" : "draft");
@@ -42,6 +52,17 @@ export default function EditorialAssistant({ content, language, original, onAppl
   const [error, setError] = useState("");
   const [proposal, setProposal] = useState<Proposal>();
   const [undo, setUndo] = useState<Proposal>();
+
+  const same = (a: Fields, b: Fields) => a.title === b.title && a.excerpt === b.excerpt && a.tags === b.tags;
+  const stale = proposal && (content !== proposal.previous ||
+    (proposal.fields && !same(fields, proposal.previousFields)));
+  const full = mode === "article" || mode === "translation";
+
+  function prepareFull() {
+    const meta = original ? {title:original.title, excerpt:original.excerpt, tags:original.tags.join(", ")} : fields;
+    setMode(original ? "translation" : "article");
+    select(describe(meta) + "\n\n" + (original?.content ?? content));
+  }
 
   function select(value: string) {
     setMaterial(value);
@@ -64,7 +85,8 @@ export default function EditorialAssistant({ content, language, original, onAppl
       });
       const result = await response.json();
       if (!response.ok || result.error) setError(result.error || "No se obtuvo una propuesta. Su texto sigue en el editor.");
-      else setProposal({ previous: content, body: result.proposal, warnings: result.warnings });
+      else if (full && !result.fields) setError("La propuesta llegó incompleta. Su borrador se conserva.");
+      else setProposal({ previous: content, previousFields: fields, fields: result.fields, body: result.proposal, warnings: result.warnings });
     } catch {
       setError("Se interrumpió la conexión. Su texto sigue en el editor.");
     } finally {
@@ -78,13 +100,19 @@ export default function EditorialAssistant({ content, language, original, onAppl
       {open && <>
         <p>Elija el material para Ollama. Puede quitar datos privados o pegar solo parte de una conversación o un informe.</p>
         <fieldset disabled={waiting}>
+          <button type="button" className={styles.primary} onClick={prepareFull}>
+            {original ? "Preparar traducción completa" : "Preparar artículo completo"}
+          </button>
+          <p>Incluye título, resumen, etiquetas y contenido. Revise el material y añada el motivo del cambio y cómo lo comprobó si faltan esos datos.</p>
           <button type="button" onClick={() => select(content)}>Copiar contenido actual</button>{" "}
-          {original && <button type="button" onClick={() => select(original)}>Copiar original</button>}
+          {original && <button type="button" onClick={() => select(original.content)}>Copiar original</button>}
           <label>Material que se enviará
             <textarea rows={6} value={material} onChange={e => select(e.target.value)} />
           </label>
           <label>Tarea
             <select value={mode} onChange={e => { setMode(e.target.value); select(material); }}>
+              <option value="article">Redactar artículo completo</option>
+              <option value="translation">Traducir artículo completo</option>
               <option value="draft">Redactar</option>
               <option value="translate">Traducir</option>
             </select>
@@ -105,19 +133,20 @@ export default function EditorialAssistant({ content, language, original, onAppl
           <h2>Revise los cambios</h2>
           <p>Las líneas tachadas salen del borrador y las subrayadas se agregan. Verifique las cifras y fuentes contra el material enviado.</p>
           {proposal.warnings.map(warning => <p role="alert" key={warning}>{warning}</p>)}
+          {proposal.fields && <Comparison before={describe(proposal.previousFields)} after={describe(proposal.fields)} />}
           <Comparison before={proposal.previous} after={proposal.body} />
-          {content !== proposal.previous && <p role="alert">El borrador cambió. Solicite otra propuesta para conservar sus cambios.</p>}
-          <p>Para guardar esta propuesta, pulse «Usar en el editor» y después «Guardar borrador y revisar». El título se escribe por separado.</p>
-          <button type="button" disabled={content !== proposal.previous} onClick={() => {
+          {stale && <p role="alert">El borrador cambió. Solicite otra propuesta para conservar sus cambios.</p>}
+          <p>Para guardar esta propuesta, pulse «Usar en el editor» y después «Guardar borrador y revisar». {!proposal.fields && "El título se escribe por separado."}</p>
+          <button type="button" disabled={Boolean(stale)} onClick={() => {
             setUndo(proposal);
-            onApply(proposal.body);
+            onApply(proposal.body, proposal.fields);
             setProposal(undefined);
           }}>Usar en el editor</button>{" "}
           <button type="button" onClick={() => setProposal(undefined)}>Descartar</button>
         </article>}
-        {undo && content === undo.body && <p role="status">
+        {undo && content === undo.body && (!undo.fields || same(fields, undo.fields)) && <p role="status">
           El cambio aún no se ha guardado.{" "}
-          <button type="button" onClick={() => { onApply(undo.previous); setUndo(undefined); }}>Deshacer propuesta</button>
+          <button type="button" onClick={() => { onApply(undo.previous, undo.fields ? undo.previousFields : undefined); setUndo(undefined); }}>Deshacer propuesta</button>
         </p>}
       </>}
     </details>

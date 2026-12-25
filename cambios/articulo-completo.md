@@ -1,0 +1,1 @@
+- **Editor:** Puede preparar el artículo completo con Ollama, revisar el título, el resumen, las etiquetas y el texto, y crear la traducción vinculada sin publicar el original.

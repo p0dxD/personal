@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
-import { getPostByIdForAdmin } from "@/lib/posts";
+import { getPostByIdForAdmin, linkedTranslationId } from "@/lib/posts";
 import { approveAction } from "@/app/admin/posts/actions";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
 import styles from "@/app/admin/studio.module.css";
@@ -12,12 +12,16 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   if (!/^[1-9]\d{0,8}$/.test(id)) notFound();
   const post = await getPostByIdForAdmin(Number(id));
   if (!post) notFound();
+  const alternate = await linkedTranslationId(post);
   const pending = post.has_draft || !post.published;
   return (
     <main className={styles.studio} lang="es">
       <nav>
         <Link href="/admin">← Publicaciones</Link>
         <Link href={`/admin/posts/${id}/edit`}>Seguir editando</Link>
+        <Link href={alternate ? `/admin/posts/${alternate}/edit` : `/admin/posts/new?from=${post.id}`}>
+          {alternate ? "Editar" : "Crear"} versión en {post.language === "es" ? "inglés" : "español"}
+        </Link>
       </nav>
       <h1>{pending ? "Revisar borrador" : "Versión publicada"}</h1>
       <small>{post.section === "tutorial" ? "Tutorial" : "Bitácora"} · {post.language.toUpperCase()} · Revisión {post.revision}</small>

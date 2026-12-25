@@ -32,6 +32,14 @@ test("Optional editorial assistance", async t => {
     let body = "";
     for await (const chunk of req) body += chunk;
     calls.push({ path: req.url, ...JSON.parse(body) });
+    const call = calls.at(-1);
+    if (call.format) {
+      const article = call.messages[0].content.includes("Translate the entire")
+        ? {title:"My notebook", excerpt:"A personal log", tags:["Notes","Podoi"], body:"I added a notebook."}
+        : {title:"Mi bitácora", excerpt:"Un registro personal", tags:["Notas","Podoi"], body:"Agregué una bitácora."};
+      const answer = call.messages[1].content.includes("Incomplete") ? {body:"incomplete"} : article;
+      return res.end(JSON.stringify({message:{content:JSON.stringify(answer)}}));
+    }
     if (calls.at(-1).messages[1].content === "Slow response") await delay(65000);
     if (calls.at(-1).messages[1].content === "Manual edit") {
       return res.end(JSON.stringify({ message: { content: "Edición manual" } }));
@@ -180,6 +188,70 @@ test("Optional editorial assistance", async t => {
     assert.deepEqual(pair.rows, [
       {language:"en", content:"Manual edit", published:false},
       {language:"es", content:"Edición manual", published:false},
+    ]);
+  });
+
+  await t.test("Review, undo and save a full bilingual pair without publishing", async () => {
+    await page.goto(endpoint + "/admin/posts/new");
+    const title = page.locator("[name=title]");
+    const excerpt = page.locator("[name=excerpt]");
+    const tags = page.locator("[name=tags]");
+    await title.fill("Mi nota");
+    await excerpt.fill("Resumen inicial");
+    await tags.fill("Notas");
+    await content.fill("Agregué una bitácora a Podoi.");
+    await page.getByText("Asistencia opcional de escritura").click();
+    await press("Preparar artículo completo");
+    const material = page.getByLabel("Material que se enviará");
+    assert.match(await material.inputValue(), /Resumen inicial/);
+    await consent.check();
+    await material.fill("Incomplete");
+    assert.ok(await send.isDisabled());
+    await consent.check();
+    await send.click();
+    await page.getByText(/No se obtuvo una propuesta/).waitFor();
+    assert.equal(await title.inputValue(),"Mi nota");
+    await press("Preparar artículo completo");
+    const requestFull = async () => {
+      await consent.check();
+      await send.click();
+      await page.getByText("Revise los cambios").waitFor();
+      assert.deepEqual(calls.at(-1).format.required,["title","excerpt","tags","body"]);
+    };
+    await requestFull();
+    await excerpt.fill("Cambio reciente");
+    assert.ok(await page.getByRole("button",{name:"Usar en el editor"}).isDisabled());
+    await press("Descartar");
+    await press("Preparar artículo completo");
+    await requestFull();
+    await press("Usar en el editor");
+    assert.equal(await title.inputValue(),"Mi bitácora");
+    assert.equal(await tags.inputValue(),"Notas, Podoi");
+    assert.equal(await excerpt.inputValue(),"Un registro personal");
+    await press("Deshacer propuesta");
+    assert.equal(await title.inputValue(),"Mi nota");
+    assert.equal(await excerpt.inputValue(),"Cambio reciente");
+    assert.equal(await tags.inputValue(),"Notas");
+    assert.equal(await content.inputValue(),"Agregué una bitácora a Podoi.");
+    await requestFull();
+    await press("Usar en el editor");
+    await press("Guardar borrador");
+    await page.waitForURL("**/review");
+    await page.getByText("Crear versión en inglés").click();
+    await page.getByText("Asistencia opcional de escritura").click();
+    await press("Preparar traducción completa");
+    assert.match(await material.inputValue(),/Mi bitácora/);
+    assert.ok(await send.isDisabled());
+    await requestFull();
+    assert.match(calls.at(-1).messages[0].content,/in English/);
+    await press("Usar en el editor");
+    await press("Guardar borrador");
+    await page.waitForURL("**/review");
+    await page.getByText("Editar versión en español").waitFor();
+    const pair = await db.query("SELECT language,title,excerpt,tags,content,published FROM posts WHERE translation_group=(SELECT translation_group FROM posts WHERE slug='mi-bitacora') ORDER BY language");
+    assert.deepEqual(pair.rows,[
+      {language:"en",title:"My notebook",excerpt:"A personal log",tags:["Notes","Podoi"],content:"I added a notebook.",published:false},
+      {language:"es",title:"Mi bitácora",excerpt:"Un registro personal",tags:["Notas","Podoi"],content:"Agregué una bitácora.",published:false},
     ]);
   });
 });

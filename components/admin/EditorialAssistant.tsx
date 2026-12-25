@@ -86,7 +86,7 @@ export default function EditorialAssistant({ content, language, fields, original
       const result = await response.json();
       if (!response.ok || result.error) setError(result.error || "No se obtuvo una propuesta. Su texto sigue en el editor.");
       else if (full && !result.fields) setError("La propuesta llegó incompleta. Su borrador se conserva.");
-      else setProposal({ previous: content, previousFields: fields, fields: result.fields, body: result.proposal, warnings: result.warnings });
+      else setProposal({ previous: content, previousFields: fields, fields: result.fields ? { ...fields, ...result.fields } : undefined, body: result.proposal, warnings: result.warnings });
     } catch {
       setError("Se interrumpió la conexión. Su texto sigue en el editor.");
     } finally {

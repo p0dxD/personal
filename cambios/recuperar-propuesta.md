@@ -1,0 +1,1 @@
+- **Asistente:** El artículo completo usa texto etiquetado con Ollama. El editor conserva los campos faltantes y distingue fallas del servidor, respuestas truncadas y formatos no reconocidos.

@@ -12,7 +12,7 @@ Compare los dos textos. Las líneas tachadas desaparecen y las subrayadas son nu
 2. Abra la asistencia y pulse **Preparar artículo completo**. Revise el material, autorice el envío y pulse **Solicitar propuesta**. Ollama propone título, resumen, etiquetas y contenido en primera persona.
 3. Compare los cuatro campos y revise los datos por confirmar. **Usar en el editor** permite corregirlos antes de guardar. Si cambia algún campo mientras espera, pida otra propuesta con el material actualizado.
 4. Guarde el borrador. En la revisión elija **Crear versión en inglés** y pulse **Preparar traducción completa** dentro de la asistencia. Revise y autorice este segundo envío. Si ya existe una traducción, el enlace abre esa versión para editarla.
-5. Revise y publique cada idioma por separado. Si el modelo no admite respuestas con esquema JSON o devuelve datos incompletos, conserve el borrador y use el modo de solo texto o la edición manual.
+5. Revise y publique cada idioma por separado. Ollama responde en texto con etiquetas. Si falta el título, el resumen o las etiquetas, revise el aviso y complete esos campos. Sus valores anteriores se conservan. Si la respuesta se corta o no se identifica el cuerpo, no se aplica nada. Un error 500 indica una falla del servidor de Ollama. No hay reenvío automático.
 
 ## Configuración del servidor
 

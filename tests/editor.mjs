@@ -60,6 +60,26 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
   await page.getByText("Legacy", { exact: true }).waitFor();
   assert.equal((await publicPost("legacy")).status, 200);
 
+  await t.test("Published articles use readable type and preserve the heading hierarchy", async () => {
+    const title = "Cómo conecté mi blog con Rendimiento sin crear dependencias";
+    const body = "# " + title + "\n\n# Informes para el blog\n\nTexto del artículo.\n\n## Qué cambió\n\n- **Cambio:** Informes opcionales\n- **Mejora:** Elegir la instancia";
+    await db.query("UPDATE posts SET title=$1, content=$2 WHERE slug='legacy'", [title, body]);
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 850 });
+      await open("/blog/legacy?lang=es");
+      await page.evaluate(() => document.fonts.ready);
+      assert.equal(await page.locator("article h1").count(), 1);
+      assert.equal(await page.locator("article h2").count(), 2);
+      assert.equal(await page.locator(".release-changes > li").count(), 2);
+      assert.match(await page.locator("article h1").evaluate(el => getComputedStyle(el).fontFamily), /Fraunces/i);
+      assert.match(await page.locator(".post-content p").first().evaluate(el => getComputedStyle(el).fontFamily), /Source.Sans.3/i);
+      assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+    }
+    await page.setViewportSize({width:390,height:850});
+    await db.query("UPDATE posts SET title='Legacy', content='Before migration' WHERE slug='legacy'");
+    await open("/admin");
+  });
+
   await testImport(t, { page, db, open, press, save, publicPost });
 
   await t.test("[encargo 204.1] Save and reopen a Spanish tutorial offline", async () => {

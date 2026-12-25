@@ -1,0 +1,1 @@
+- **Bitácora y tutoriales:** Los artículos usan Fraunces y Source Sans 3, con títulos más pequeños, tiempo de lectura y cambios numerados.

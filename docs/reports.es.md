@@ -5,3 +5,9 @@ En el servidor de Podoi configure REPORTS_ORIGIN (por ejemplo, https://example.c
 Entre a /admin/informes, elija una aplicación y escriba una versión. Solo al solicitarlo, el servidor consulta informe_leer en /mcp. Crea un borrador en español con los conteos de pedidos y actualizaciones. Revise el texto y publique desde el editor si lo desea. Repetir la consulta para el mismo origen, aplicación y versión abre la entrada existente sin sobrescribirla. Puede seguir editando sin conexión a Rendimiento.
 
 El editor aplica db/migrations/0002_reports.sql al inicializarse. Si su usuario no puede modificar la tabla, aplique el archivo después de la migración inicial con un usuario autorizado. Para probar, use una base desechable en TEST_DATABASE_URL y ejecute node --test tests/reports.mjs después de compilar, con Playwright y Chromium disponibles.
+
+## Cambios recientes
+
+En un borrador importado, abra **Cambios de la aplicación** (aparece el nombre y la versión) y pulse **Consultar cambios recientes**. El servidor consulta `app_estado` con la misma llave. Filtra la lista de la última semana (hasta 30 entradas de la aplicación) por versión y estado publicado. Solo entrega al editor los títulos distintos de encargos, entradas de la Ruta y actualizaciones de dependencias. La lista puede ser parcial. Un título describe el pedido y puede contener datos privados. Confirme el resultado y quite esos datos antes de usarlo.
+
+Seleccione los títulos, edite su redacción y elija el tipo de cambio. **Añadir al borrador** inserta la selección en «Qué cambió» sin guardar. Si quiere una propuesta, copie el borrador actualizado en el asistente, revise el material y autorice el envío. Sin conexión o sin títulos, siga editando manualmente. El informe de conteos funciona por separado.

@@ -5,3 +5,9 @@ Set REPORTS_ORIGIN (for example https://example.com without a trailing slash or 
 Open /admin/informes, choose an app and enter a version. Only on request does the server call informe_leer at /mcp. It creates a Spanish draft with request and update counts. Review it and publish from the editor if desired. Repeating the request for the same origin, app and version opens the existing post and preserves edits. Editing works while Rendimiento is offline.
 
 The editor applies db/migrations/0002_reports.sql on initialization. If the database role cannot alter the table, run the file after the initial migration with an authorized role. To test after building, set TEST_DATABASE_URL to a disposable database and run node --test tests/reports.mjs with Playwright and Chromium available.
+
+## Recent changes
+
+In an imported draft, expand the app and version under **Cambios** and choose **Consultar cambios recientes**. The server calls `app_estado` with the same key. It filters the last week's list (up to 30 entries per app) by release and shipped status. Only distinct titles from requests, Ruta entries and dependency updates reach the editor. Coverage can be partial. Titles describe requests and may contain private information. Verify outcomes and remove sensitive details before using them.
+
+Select, edit and classify the titles. **Añadir al borrador** inserts them under “Qué cambió” without saving. To request a proposal, copy the updated draft into the assistant, review the material and authorize the submission. If offline or no titles are available, continue editing manually. The counts report works independently.

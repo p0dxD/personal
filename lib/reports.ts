@@ -32,11 +32,12 @@ export function reportSettings() {
 type Settings = NonNullable<ReturnType<typeof reportSettings>>;
 type Counts = { version: number; pedidos: number; actualizaciones: number };
 
-async function readCounts(
+async function readTool(
   config: Settings,
-  app: string,
-  version: number,
-): Promise<Counts> {
+  params:
+    | { name: "informe_leer"; arguments: { app: string; version: number } }
+    | { name: "app_estado"; arguments: { app: string } },
+) {
   // Stateless MCP with JSON responses. Never follow a redirect with a credential.
   const res = await fetch(config.origin + "/mcp", {
     method: "POST",
@@ -53,7 +54,7 @@ async function readCounts(
       jsonrpc: "2.0",
       id: 1,
       method: "tools/call",
-      params: { name: "informe_leer", arguments: { app, version } },
+      params,
     }),
   });
   if (!res.ok || !res.body) throw Error("source");
@@ -65,7 +66,7 @@ async function readCounts(
     const { done, value } = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > 32768) {
+    if (size > (params.name === "app_estado" ? 524288 : 32768)) {
       await reader.cancel();
       throw Error("size");
     }
@@ -78,6 +79,22 @@ async function readCounts(
     rpc.jsonrpc !== "2.0" ||
     rpc.error ||
     rpc.result?.isError ||
+    !c
+  )
+    throw Error("invalid");
+  return c;
+}
+
+async function readCounts(
+  config: Settings,
+  app: string,
+  version: number,
+): Promise<Counts> {
+  const c = await readTool(config, {
+    name: "informe_leer",
+    arguments: { app, version },
+  });
+  if (
     c?.version !== version ||
     !Number.isSafeInteger(c.pedidos) ||
     c.pedidos < 1 ||
@@ -155,4 +172,51 @@ export async function importReport(app: string, version: number) {
   const id = result.rows[0]?.id ?? (await find());
   if (!id) throw Error("save");
   return id;
+}
+
+// Recognize generated slugs without a migration on ordinary editor visits.
+export function reportSource(slug: string) {
+  const config = reportSettings();
+  if (!config) return;
+  const match = /^(.+)-v([1-9]\d*)-([a-f0-9]{10})$/.exec(slug);
+  if (!match || !config.apps.includes(match[1])) return;
+  const app = match[1],
+    version = Number(match[2]);
+  const key = createHash("sha256")
+    .update(JSON.stringify([config.origin, app, version]))
+    .digest("hex");
+  if (key.slice(0, 10) !== match[3]) return;
+  return { app, version };
+}
+
+export async function recentChanges(app: string, version: number) {
+  const config = reportSettings();
+  if (
+    !config?.apps.includes(app) ||
+    !Number.isSafeInteger(version) ||
+    version < 1
+  )
+    throw Error("selection");
+  const data = await readTool(config, {
+    name: "app_estado",
+    arguments: { app },
+  });
+  const rows = data.libreta?.hechos_semana;
+  if (data.app?.nombre !== app || (rows != null && !Array.isArray(rows)))
+    throw Error("invalid");
+  const titles = new Set<string>();
+  for (const item of rows ?? []) {
+    if (
+      item?.estado !== "publicado" ||
+      item.version !== version ||
+      !["ruta", "encargo", "renovate"].includes(item.fuente) ||
+      typeof item.titulo !== "string" ||
+      item.titulo.length > 500
+    )
+      continue;
+    const title = item.titulo.replace(/[\p{Cc}\p{Cf}\s]+/gu, " ").trim();
+    if (title) titles.add(title);
+    if (titles.size === 30) break;
+  }
+  return [...titles];
 }

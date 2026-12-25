@@ -1,0 +1,1 @@
+- **Informes:** En un borrador importado puede consultar, editar y clasificar los títulos recientes de la versión antes de añadirlos al texto.

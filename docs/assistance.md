@@ -2,9 +2,17 @@
 
 Choose the draft language in the private editor. Open **Asistencia opcional de escritura**, then copy the current body or paste a report, conversation or excerpt. When creating a linked translation, **Copiar original** also copies the original body. Choose **Redactar** to draft or **Traducir** to translate.
 
-Remove sensitive material before sending. Check the consent box and request a proposal to authorize a single request. Only the selected material, task and language go to the configured Ollama server. Editing the material clears consent. Enter the title, summary and tags manually.
+Remove sensitive material before sending. Check the consent box and request a proposal to authorize a single request. Only the selected material, task and language go to the configured Ollama server. Editing the material clears consent. In body-only modes, enter the title, summary and tags manually.
 
 Compare both bodies. Removed lines are struck through and additions are underlined. The editor appends omitted web references and flags changed numbers. These are review aids. Verify citations, context, images and missing figures yourself. Discard the proposal or choose **Usar en el editor**. You can undo the last suggestion until you edit the text. Saving a draft and approving publication remain separate steps.
+
+## From a report to two drafts
+
+1. Add reviewed recent changes and explain the reason, problem and verified outcome.
+2. Open the assistant and choose **Preparar artículo completo**. Review the material, consent and request a proposal. Ollama suggests a title, summary, tags and first-person body.
+3. Review all four fields and confirm facts. Apply the suggestion to edit it before saving. If the form changed while waiting, request a fresh suggestion with updated material.
+4. Save the draft. From review, choose **Crear versión en inglés** and then **Preparar traducción completa** in the assistant. Review and authorize this second request. An existing translation opens for editing instead.
+5. Review and publish each language separately. If the model does not support JSON schemas or returns incomplete data, keep the draft and use manual or body-only editing.
 
 ## Server configuration
 

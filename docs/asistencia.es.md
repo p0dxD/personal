@@ -2,9 +2,17 @@
 
 En el editor privado, elija el idioma del borrador. Abra **Asistencia opcional de escritura** y copie el contenido actual o pegue un informe, una conversación o un fragmento de texto. Al crear una traducción vinculada también puede elegir **Copiar original**. Elija **Redactar** o **Traducir**.
 
-Revise el material y quite datos privados. Al seleccionar la casilla y solicitar la propuesta autoriza un solo envío del material indicado al servidor de Ollama configurado, junto con la tarea y el idioma. Cada cambio de material requiere otra autorización. El título, el resumen y las etiquetas se editan a mano.
+Revise el material y quite datos privados. Al seleccionar la casilla y solicitar la propuesta autoriza un solo envío del material indicado al servidor de Ollama configurado, junto con la tarea y el idioma. Cada cambio de material requiere otra autorización. En los modos de solo texto, el título, el resumen y las etiquetas se editan a mano.
 
 Compare los dos textos. Las líneas tachadas desaparecen y las subrayadas son nuevas. El editor agrega al final los enlaces web omitidos y señala cambios en las cifras. Son avisos orientativos. Revise las fuentes sin enlace, el contexto de las cifras, las imágenes y los datos por confirmar. Descarte la propuesta o elija **Usar en el editor**. Mientras no cambie ese texto, puede deshacer la última propuesta. Guardar el borrador y aprobar su publicación siguen siendo pasos separados.
+
+## Del informe a dos borradores
+
+1. En el informe, consulte los cambios recientes y añada solo los títulos que ya revisó. Complete el motivo, el problema y los resultados que pueda respaldar.
+2. Abra la asistencia y pulse **Preparar artículo completo**. Revise el material, autorice el envío y pulse **Solicitar propuesta**. Ollama propone título, resumen, etiquetas y contenido en primera persona.
+3. Compare los cuatro campos y revise los datos por confirmar. **Usar en el editor** permite corregirlos antes de guardar. Si cambia algún campo mientras espera, pida otra propuesta con el material actualizado.
+4. Guarde el borrador. En la revisión elija **Crear versión en inglés** y pulse **Preparar traducción completa** dentro de la asistencia. Revise y autorice este segundo envío. Si ya existe una traducción, el enlace abre esa versión para editarla.
+5. Revise y publique cada idioma por separado. Si el modelo no admite respuestas con esquema JSON o devuelve datos incompletos, conserve el borrador y use el modo de solo texto o la edición manual.
 
 ## Configuración del servidor
 

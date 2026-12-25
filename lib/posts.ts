@@ -102,6 +102,14 @@ export async function getPostByIdForAdmin(id: number) {
   return (await query<EditorialPost>(editorialQuery + " WHERE p.id = $1", [id])).rows[0] ?? null;
 }
 
+export async function linkedTranslationId(post: Post) {
+  const result = await query<{id: number}>(
+    "SELECT id FROM posts WHERE translation_group = $1 AND language <> $2 LIMIT 1",
+    [post.translation_group, post.language],
+  );
+  return result.rows[0]?.id;
+}
+
 export async function createPost(data: PostInput & Pick<Post, "language" | "section">, sourceId?: number) {
   await prepareEditor();
   const result = await query<Post>(

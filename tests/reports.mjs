@@ -123,6 +123,45 @@ test("Report import · isolated PostgreSQL and Next standalone", async (t) => {
     },
   );
   await t.test(
+    "Only reviewed changes enter the draft, without saving or duplicating",
+    async () => {
+      await page.getByText("Cambios de shop · Versión 14").click();
+      await press("Consultar cambios recientes");
+      await page.getByLabel("Descripción 1").waitFor();
+      assert.equal(
+        await page.getByRole("checkbox", { name: /Incluir cambio/ }).count(),
+        2,
+      );
+      assert.equal(
+        await page.getByLabel("Descripción 1").inputValue(),
+        "Nuevo buscador",
+      );
+      const body = page.locator("[name=content]");
+      assert.doesNotMatch(await body.inputValue(), /Nuevo buscador/);
+      await page.getByLabel("Incluir cambio 1").check();
+      await page.getByLabel("Descripción 1").fill("Búsqueda por fecha");
+      await page.getByLabel("Tipo de cambio 1").selectOption("Mejora");
+      await press("Añadir al borrador (1)");
+      assert.match(await body.inputValue(), /Mejora:.*Búsqueda por fecha/);
+      assert.doesNotMatch(await body.inputValue(), /oculto/);
+      assert.ok(await page.getByText("Añadir al borrador (0)").isDisabled());
+      await page.getByLabel("Incluir cambio 2").check();
+      await press("Añadir al borrador (1)");
+      assert.equal(
+        await page.locator('img[src*="example.com/test"]').count(),
+        0,
+      );
+      assert.doesNotMatch(
+        (
+          await db.query(
+            "SELECT content FROM posts WHERE report_key IS NOT NULL",
+          )
+        ).rows[0].content,
+        /Búsqueda por fecha/,
+      );
+    },
+  );
+  await t.test(
     "[encargo 203.2] An offline source does not affect local editing",
     async () => {
       await load(99);

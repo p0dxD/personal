@@ -10,11 +10,37 @@ globalThis.fetch = async (input, init) => {
     req.headers.get("authorization") !==
       "Bearer " + process.env.REPORTS_READER_TOKEN ||
     method !== "tools/call" ||
-    params.name !== "informe_leer" ||
+    !["informe_leer", "app_estado"].includes(params.name) ||
     params.arguments.app !== "shop" ||
     req.redirect !== "error"
   )
     return new Response(null, { status: 403 });
+  if (params.name === "app_estado") {
+    const item = {
+      estado: "publicado",
+      version: 14,
+      fuente: "encargo",
+      titulo: "Nuevo buscador",
+    };
+    return Response.json({
+      jsonrpc: "2.0",
+      id,
+      result: {
+        structuredContent: {
+          app: { nombre: "shop" },
+          libreta: {
+            hechos_semana: [
+              item,
+              item,
+              { ...item, titulo: "![oculto](https://example.com/test)" },
+              { ...item, estado: "integrado", titulo: "No publicado" },
+              { ...item, version: 13, titulo: "Otra versión" },
+            ],
+          },
+        },
+      },
+    });
+  }
   const version = params.arguments.version;
   if (version === 99) throw Error("offline");
   return Response.json({

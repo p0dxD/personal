@@ -36,7 +36,7 @@ export default async function Reports({
         <h2>Crear un borrador con los datos de una versión</h2>
         <p>
           Elija una versión verificada con pedidos publicados en la Libreta.
-          Solo se consultan los conteos. Si ya la importó, se abrirá su texto
+          El borrador incluye los conteos. En el editor puede consultar los cambios recientes. Si ya la importó, se abrirá su texto
           sin reemplazarlo.
         </p>
         {(await searchParams).error && (

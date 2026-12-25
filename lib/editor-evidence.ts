@@ -22,7 +22,6 @@ export function reviewEvidence(source: string, proposal: string, language: "es" 
   const after = figures(proposal);
   const omitted = [...before].filter(value => !after.has(value));
   const added = [...after].filter(value => !before.has(value));
-  if (!before.size) warnings.push("El material no contiene cifras. Confirme los datos que hagan falta.");
   if (omitted.length) warnings.push("Cifras ausentes en la propuesta: " + omitted.join(", "));
   if (added.length) warnings.push("Cifras sin respaldo en el material: " + added.join(", "));
   return { proposal, warnings };

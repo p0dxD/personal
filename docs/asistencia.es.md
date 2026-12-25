@@ -18,3 +18,5 @@ Podoi desactiva el razonamiento extendido y mantiene activa la conexión mientra
 ## Pruebas
 
 Con la base de pruebas aislada, Playwright, Chromium y la compilación indicados en [el editor](editor.es.md), ejecute `node --test tests/assistant.mjs`. Las pruebas usan un servidor simulado, el puerto local 35201 y un esquema temporal en `TEST_DATABASE_URL`. No necesitan un modelo real.
+
+Para guardar una traducción, pulse **Usar en el editor**, escriba el título en el idioma de destino y pulse **Guardar borrador y revisar**. No se requieren cifras. Los avisos sobre cantidades añadidas u omitidas son orientativos.

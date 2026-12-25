@@ -1,0 +1,1 @@
+- **Editor:** Al guardar una traducción se indica qué campo falta. Los textos sin números ya no generan un aviso por ese motivo.

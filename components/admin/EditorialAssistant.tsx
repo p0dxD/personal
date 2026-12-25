@@ -107,6 +107,7 @@ export default function EditorialAssistant({ content, language, original, onAppl
           {proposal.warnings.map(warning => <p role="alert" key={warning}>{warning}</p>)}
           <Comparison before={proposal.previous} after={proposal.body} />
           {content !== proposal.previous && <p role="alert">El borrador cambió. Solicite otra propuesta para conservar sus cambios.</p>}
+          <p>Para guardar esta propuesta, pulse «Usar en el editor» y después «Guardar borrador y revisar». El título se escribe por separado.</p>
           <button type="button" disabled={content !== proposal.previous} onClick={() => {
             setUndo(proposal);
             onApply(proposal.body);

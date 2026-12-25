@@ -32,6 +32,9 @@ export default function PostEditor({ action, post, source, report }: Props) {
   const [tags, setTags] = useState(post?.tags.join(", ") ?? "");
   const [text, setText] = useState(post?.content);
   const content = text ?? (section === "blog" ? outline[language] : "");
+  const missing = !title.trim() ? "Escriba el título" :
+    !post && !slugify(slug ?? title) ? "Revise la dirección" :
+    !content.trim() ? "Añada el contenido" : "";
   const fixed = Boolean(post || source);
 
   return (
@@ -91,6 +94,7 @@ export default function PostEditor({ action, post, source, report }: Props) {
         </div>
         <EditorialAssistant key={language + section} content={content} language={language}
           original={source?.content} onApply={setText} />
+        {missing && <p role="status">{missing} para guardar el borrador.</p>}
         {error && <p role="alert">{error}</p>}
         <button className={styles.primary} disabled={pending}>
           {pending ? "Guardando…" : "Guardar borrador y revisar"}

@@ -18,3 +18,5 @@ Podoi disables extended thinking and keeps the connection active while waiting. 
 ## Verification
 
 Use the isolated test database, Playwright, Chromium and production build described in [the editor guide](editor.md). Run `node --test tests/assistant.mjs`. This uses a mock provider, loopback port 35201 and a disposable schema on `TEST_DATABASE_URL`. No live model is required.
+
+To save a translation, apply the suggestion in the editor, enter a title in the target language and save the draft for review. Numbers are optional. Warnings about added or missing figures are advisory.

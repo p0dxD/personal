@@ -33,6 +33,9 @@ test("Optional editorial assistance", async t => {
     for await (const chunk of req) body += chunk;
     calls.push({ path: req.url, ...JSON.parse(body) });
     if (calls.at(-1).messages[1].content === "Slow response") await delay(65000);
+    if (calls.at(-1).messages[1].content === "Manual edit") {
+      return res.end(JSON.stringify({ message: { content: "Edición manual" } }));
+    }
     if (fail) return res.writeHead(503).end("private provider detail");
     res.end(JSON.stringify({ message: { content: "## Example\n\nNew result 54" } }));
   });
@@ -153,5 +156,30 @@ test("Optional editorial assistance", async t => {
     await page.waitForURL("**/review");
     await page.getByText("Manual edit").waitFor();
     assert.equal((await db.query("SELECT * FROM posts WHERE published")).rowCount, 0);
+  });
+
+  await t.test("A linked translation without figures saves as a private draft", async () => {
+    fail = false;
+    const { id } = (await db.query("SELECT id FROM posts WHERE slug='private-title'")).rows[0];
+    await page.goto(endpoint + "/admin/posts/new?from=" + id);
+    await page.getByText("Asistencia opcional de escritura").click();
+    await press("Copiar original");
+    await consent.check();
+    await send.click();
+    await page.getByText("Revise los cambios").waitFor();
+    assert.equal(await page.getByText(/no contiene cifras/).count(), 0);
+    await press("Usar en el editor");
+    await page.getByText(/Escriba el título para guardar/).waitFor();
+    await press("Guardar borrador");
+    assert.equal(await content.inputValue(), "Edición manual");
+    await page.fill("[name=title]", "Guía traducida");
+    await press("Guardar borrador");
+    await page.waitForURL("**/review");
+    await page.getByText("Edición manual").waitFor();
+    const pair = await db.query("SELECT language, content, published FROM posts WHERE translation_group = (SELECT translation_group FROM posts WHERE id=$1) ORDER BY language", [id]);
+    assert.deepEqual(pair.rows, [
+      {language:"en", content:"Manual edit", published:false},
+      {language:"es", content:"Edición manual", published:false},
+    ]);
   });
 });

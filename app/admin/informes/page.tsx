@@ -11,7 +11,7 @@ async function loadReport(form: FormData) {
   try {
     id = await importReport(
       String(form.get("app")),
-      Number(form.get("version")),
+      form.has("mes") ? String(form.get("mes")) : Number(form.get("version")),
     );
   } catch {
     redirect("/admin/informes?error=1");
@@ -35,14 +35,16 @@ export default async function Reports({
         <small>Solo lectura · {settings.origin}</small>
         <h2>Crear un borrador con los datos de una versión</h2>
         <p>
-          Elija una versión verificada con pedidos publicados en la Libreta.
-          El borrador incluye los conteos. En el editor puede consultar los cambios recientes. Si ya la importó, se abrirá su texto
-          sin reemplazarlo.
+          Elija una versión verificada con pedidos publicados en la Libreta. El
+          borrador incluye los conteos. En el editor puede consultar los cambios
+          recientes. Si ya la importó, se abrirá su texto sin reemplazarlo.
         </p>
         {(await searchParams).error && (
           <p role="alert">
-            No se pudo importar. Revise la versión, la conexión y el permiso de
-            lectura. Puede seguir escribiendo sin conexión a Rendimiento.
+            No se pudo importar. Compruebe que haya pedidos verificados para la
+            versión o el mes, que el servidor admita la consulta y que su llave
+            tenga permiso de lectura. Puede seguir escribiendo sin conexión a
+            Rendimiento.
           </p>
         )}
         <form action={loadReport}>
@@ -64,6 +66,27 @@ export default async function Reports({
           Complete el texto en español y revise las cifras antes de publicar.
           Puede crear la traducción desde Publicaciones.
         </p>
+        <h2>Resumen mensual</h2>
+        <p>
+          Elija un mes en UTC. La Libreta consulta hasta 60 días de ejecuciones
+          y las últimas 100 versiones. El informe puede ser parcial. Al volver a
+          abrirlo se conserva el borrador original.
+        </p>
+        <form action={loadReport}>
+          <label>
+            Aplicación
+            <select name="app">
+              {settings.apps.map((a) => (
+                <option key={a}>{a}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Mes del informe
+            <input required type="month" name="mes" placeholder="AAAA-MM" />
+          </label>
+          <button className={styles.primary}>Abrir resumen mensual</button>
+        </form>
         <Link href="/admin/posts/new">Escribir desde cero</Link>
       </article>
     </main>

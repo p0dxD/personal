@@ -12,7 +12,7 @@ Compare both bodies. Removed lines are struck through and additions are underlin
 2. Open the assistant and choose **Preparar artículo completo**. Review the material, consent and request a proposal. Ollama suggests a title, summary, tags and first-person body.
 3. Review all four fields and confirm facts. Apply the suggestion to edit it before saving. If the form changed while waiting, request a fresh suggestion with updated material.
 4. Save the draft. From review, choose **Crear versión en inglés** and then **Preparar traducción completa** in the assistant. Review and authorize this second request. An existing translation opens for editing instead.
-5. Review and publish each language separately. Ollama returns labeled text. Missing titles, summaries or tags retain their current values with a warning. Truncated or unrecognized bodies are rejected. HTTP 500 indicates a server failure at Ollama. Nothing is resent automatically.
+5. Review and publish each language separately. Ollama returns labeled text. Missing titles, summaries or tags retain their current values with a warning. If the body cannot be identified, edit the recovered text and choose “Comparar sin volver a enviar” to compare it locally without another request. Apply it only after review. Truncated responses are rejected. HTTP 500 indicates a server failure at Ollama. Nothing is resent automatically.
 
 ## Server configuration
 

@@ -1,4 +1,4 @@
-import { articleFormat, articlePrompt, parseArticle } from "@/lib/article-proposal";
+import { articlePrompt, parseArticle } from "@/lib/article-proposal";
 import { isAuthenticated } from "@/lib/auth";
 import { reviewEvidence } from "@/lib/editor-evidence";
 
@@ -74,23 +74,34 @@ export async function POST(request: Request) {
         signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...(complete ? { format: articleFormat } : {}),
           model, stream: false, think: false,
           messages: [{ role: "system", content: system }, { role: "user", content: input.text }],
           options: { temperature: 0.2, num_predict: 6000 },
         }),
       });
-      if (!result.ok) throw new Error("Unavailable");
+      if (!result.ok) {
+        await result.body?.cancel();
+        return { error: "Ollama devolvió un error (" + result.status + "). Su texto se conserva. Inténtelo de nuevo cuando el modelo esté disponible." };
+      }
       const data = await result.json();
       const proposal = data?.message?.content;
-      if (data?.done_reason === "length" || typeof proposal !== "string" ||
-          !proposal.trim() || proposal.length > 32000) throw new Error("Invalid proposal");
-      if (complete) return parseArticle(proposal, input.text, input.language);
+      if (data?.done_reason === "length" || data?.done === false ||
+          (typeof proposal === "string" && proposal.length > 32000))
+        return { error: "La respuesta quedó truncada. Pruebe con una sección más corta. Su texto se conserva." };
+      if (typeof proposal !== "string" || !proposal.trim())
+        return { error: "Ollama respondió sin texto. Se conserva el borrador." };
+      if (complete) {
+        try {
+          return parseArticle(proposal, input.text, input.language);
+        } catch {
+          return { error: "No se distinguió el cuerpo del artículo. Elija Redactar o Traducir para pedir solo el texto. Su borrador se conserva." };
+        }
+      }
       return reviewEvidence(input.text, proposal.trim(), input.language);
     } catch {
       return { error: deadline.aborted
         ? "Ollama tardó más de tres minutos. Pruebe con un fragmento más corto. Su texto sigue en el editor."
-        : "No se obtuvo una propuesta completa. Puede seguir editando o intentarlo de nuevo." };
+        : "No se pudo leer la respuesta de Ollama. Revise la conexión. Su texto se conserva." };
     }
   }
 }

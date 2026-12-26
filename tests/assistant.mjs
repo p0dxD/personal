@@ -33,12 +33,17 @@ test("Optional editorial assistance", async t => {
     for await (const chunk of req) body += chunk;
     calls.push({ path: req.url, ...JSON.parse(body) });
     const call = calls.at(-1);
-    if (call.format) {
+    if (call.messages[0].content.includes("TITLE:")) {
+      const material = call.messages[1].content;
+      if (material === "Unavailable") return res.writeHead(500).end("private provider detail");
+      if (material === "Truncated") return res.end(JSON.stringify({done_reason:"length", message:{content:"BODY: Cut"}}));
+      if (material === "Partial") return res.end(JSON.stringify({message:{content:"**Título:** Prueba\nCuerpo:\nTexto recuperado."}}));
       const article = call.messages[0].content.includes("Translate the entire")
         ? {title:"My notebook", excerpt:"A personal log", tags:["Notes","Podoi"], body:"I added a notebook."}
         : {title:"Mi bitácora", excerpt:"Un registro personal", tags:["Notas","Podoi"], body:"Agregué una bitácora."};
-      const answer = call.messages[1].content.includes("Incomplete") ? {body:"incomplete"} : article;
-      return res.end(JSON.stringify({message:{content:JSON.stringify(answer)}}));
+      const answer = material === "Incomplete" ? "TITLE: Missing body" :
+        `TITLE: ${article.title}\nEXCERPT: ${article.excerpt}\nTAGS: ${article.tags.join(", ")}\nBODY:\n${article.body}`;
+      return res.end(JSON.stringify({message:{content:answer}}));
     }
     if (calls.at(-1).messages[1].content === "Slow response") await delay(65000);
     if (calls.at(-1).messages[1].content === "Manual edit") {
@@ -158,7 +163,7 @@ test("Optional editorial assistance", async t => {
     fail = true;
     await consent.check();
     await send.click();
-    await page.getByText(/No se obtuvo una propuesta/).waitFor();
+    await page.getByText(/Ollama devolvió un error .*503/).waitFor();
     await content.fill("Manual edit");
     await press("Guardar borrador");
     await page.waitForURL("**/review");
@@ -209,14 +214,28 @@ test("Optional editorial assistance", async t => {
     assert.ok(await send.isDisabled());
     await consent.check();
     await send.click();
-    await page.getByText(/No se obtuvo una propuesta/).waitFor();
+    await page.getByText(/No se distinguió el cuerpo/).waitFor();
+    for (const [sample, message] of [["Unavailable", /Ollama devolvió un error .*500/], ["Truncated", /respuesta quedó truncada/], ["Partial", /Faltan estos datos/]]) {
+      const before = calls.length;
+      await material.fill(sample);
+      await consent.check();
+      await send.click();
+      await page.getByText(message).waitFor();
+      assert.equal(calls.length, before + 1);
+      assert.equal(await page.getByText("private provider detail").count(), 0);
+    }
+    await press("Usar en el editor");
+    assert.equal(await content.inputValue(), "Texto recuperado.");
+    assert.equal(await excerpt.inputValue(), "Resumen inicial");
+    assert.equal(await tags.inputValue(), "Notas");
+    await press("Deshacer propuesta");
     assert.equal(await title.inputValue(),"Mi nota");
     await press("Preparar artículo completo");
     const requestFull = async () => {
       await consent.check();
       await send.click();
       await page.getByText("Revise los cambios").waitFor();
-      assert.deepEqual(calls.at(-1).format.required,["title","excerpt","tags","body"]);
+      assert.equal(calls.at(-1).format, undefined);
     };
     await requestFull();
     await excerpt.fill("Cambio reciente");

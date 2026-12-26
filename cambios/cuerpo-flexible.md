@@ -1,0 +1,1 @@
+- **Editor:** Reconoce más formatos de títulos y cambios. Si no distingue el cuerpo de una respuesta, puede revisar el texto y compararlo sin enviarlo de nuevo a Ollama.

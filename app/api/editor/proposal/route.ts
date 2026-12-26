@@ -94,7 +94,7 @@ export async function POST(request: Request) {
         try {
           return parseArticle(proposal, input.text, input.language);
         } catch {
-          return { error: "No se distinguió el cuerpo del artículo. Elija Redactar o Traducir para pedir solo el texto. Su borrador se conserva." };
+          return { unparsed: proposal.trim() };
         }
       }
       return reviewEvidence(input.text, proposal.trim(), input.language);

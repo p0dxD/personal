@@ -37,6 +37,7 @@ test("Optional editorial assistance", async t => {
       const material = call.messages[1].content;
       if (material === "Unavailable") return res.writeHead(500).end("private provider detail");
       if (material === "Truncated") return res.end(JSON.stringify({done_reason:"length", message:{content:"BODY: Cut"}}));
+      if (material === "Markdown") return res.end(JSON.stringify({message:{content:"Aquí tiene:\n**Título:** Mi historia\n## Resumen\nMi resumen\n**Etiquetas:** Blog, Viajes\n\n## Mis viajes\nUna tarde en la plaza."}}));
       if (material === "Partial") return res.end(JSON.stringify({message:{content:"**Título:** Prueba\nCuerpo:\nTexto recuperado."}}));
       const article = call.messages[0].content.includes("Translate the entire")
         ? {title:"My notebook", excerpt:"A personal log", tags:["Notes","Podoi"], body:"I added a notebook."}
@@ -196,7 +197,7 @@ test("Optional editorial assistance", async t => {
     ]);
   });
 
-  await t.test("Review, undo and save a full bilingual pair without publishing", async () => {
+  await t.test("Review, undo and save a full bilingual pair without publishing", async t => {
     await page.goto(endpoint + "/admin/posts/new");
     const title = page.locator("[name=title]");
     const excerpt = page.locator("[name=excerpt]");
@@ -215,6 +216,31 @@ test("Optional editorial assistance", async t => {
     await consent.check();
     await send.click();
     await page.getByText(/No se distinguió el cuerpo/).waitFor();
+    await t.test("An unrecognized answer can be edited locally without resending", async () => {
+      const count = calls.length;
+      const recovered = page.getByLabel("Texto recuperado");
+      assert.equal(await recovered.inputValue(), "TITLE: Missing body");
+      await recovered.fill("Conservar este texto.");
+      await press("Comparar sin volver a enviar");
+      assert.equal(await content.inputValue(), "Agregué una bitácora a Podoi.");
+      await press("Usar en el editor");
+      assert.equal(await content.inputValue(), "Conservar este texto.");
+      assert.equal(await title.inputValue(), "Mi nota");
+      assert.equal(await tags.inputValue(), "Notas");
+      await press("Deshacer propuesta");
+      assert.equal(calls.length, count);
+    });
+    await t.test("Spanish Markdown headers without BODY keep all four fields", async () => {
+      await material.fill("Markdown");
+      await consent.check();
+      await send.click();
+      await press("Usar en el editor");
+      assert.equal(await title.inputValue(), "Mi historia");
+      assert.equal(await tags.inputValue(), "Blog, Viajes");
+      assert.equal(await excerpt.inputValue(), "Mi resumen");
+      assert.equal(await content.inputValue(), "## Mis viajes\nUna tarde en la plaza.");
+      await press("Deshacer propuesta");
+    });
     for (const [sample, message] of [["Unavailable", /Ollama devolvió un error .*500/], ["Truncated", /respuesta quedó truncada/], ["Partial", /Faltan estos datos/]]) {
       const before = calls.length;
       await material.fill(sample);

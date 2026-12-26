@@ -1,5 +1,6 @@
 "use client";
 
+import { reviewEvidence } from "@/lib/editor-evidence";
 import { useState } from "react";
 import styles from "@/app/admin/studio.module.css";
 
@@ -51,6 +52,7 @@ export default function EditorialAssistant({ content, language, fields, original
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState("");
   const [proposal, setProposal] = useState<Proposal>();
+  const [recovery, setRecovery] = useState<{text: string; previous: string}>();
   const [undo, setUndo] = useState<Proposal>();
 
   const same = (a: Fields, b: Fields) => a.title === b.title && a.excerpt === b.excerpt && a.tags === b.tags;
@@ -68,6 +70,7 @@ export default function EditorialAssistant({ content, language, fields, original
     setMaterial(value);
     setConsent(false);
     setProposal(undefined);
+    setRecovery(undefined);
     setError("");
   }
 
@@ -75,6 +78,7 @@ export default function EditorialAssistant({ content, language, fields, original
     if (!consent || waiting) return;
     setConsent(false);
     setWaiting(true);
+    setRecovery(undefined);
     setError("");
     setProposal(undefined);
     try {
@@ -85,6 +89,7 @@ export default function EditorialAssistant({ content, language, fields, original
       });
       const result = await response.json();
       if (!response.ok || result.error) setError(result.error || "No se obtuvo una propuesta. Su texto sigue en el editor.");
+      else if (full && result.unparsed) setRecovery({text: result.unparsed, previous: content});
       else if (full && !result.fields) setError("La propuesta llegó incompleta. Su borrador se conserva.");
       else setProposal({ previous: content, previousFields: fields, fields: result.fields ? { ...fields, ...result.fields } : undefined, body: result.proposal, warnings: result.warnings });
     } catch {
@@ -129,6 +134,19 @@ export default function EditorialAssistant({ content, language, fields, original
           </button>
         </fieldset>
         {error && <p role="alert">{error}</p>}
+        {recovery && <article>
+          <h2>Revise la respuesta de Ollama</h2>
+          <p>No se distinguió el cuerpo del artículo. Deje abajo solo el texto que quiera comparar. Se conservarán el título, el resumen y las etiquetas del editor.</p>
+          <label>Texto recuperado
+            <textarea rows={10} value={recovery.text} onChange={e => setRecovery({...recovery, text: e.target.value})} />
+          </label>
+          <button type="button" disabled={!recovery.text.trim()} onClick={() => {
+            const checked = reviewEvidence(material, recovery.text.trim(), language);
+            setProposal({previous: recovery.previous, previousFields: fields, body: checked.proposal, warnings: checked.warnings});
+            setRecovery(undefined);
+          }}>Comparar sin volver a enviar</button>{" "}
+          <button type="button" onClick={() => setRecovery(undefined)}>Descartar respuesta</button>
+        </article>}
         {proposal && <article>
           <h2>Revise los cambios</h2>
           <p>Las líneas tachadas salen del borrador y las subrayadas se agregan. Verifique las cifras y fuentes contra el material enviado.</p>

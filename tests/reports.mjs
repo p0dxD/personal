@@ -196,4 +196,42 @@ test("Report import · isolated PostgreSQL and Next standalone", async (t) => {
       );
     },
   );
+  await t.test(
+    "Monthly reports validate totals and preserve edits",
+    async () => {
+      async function month(mes) {
+        await open("/admin/informes");
+        await page.fill("[name=mes]", mes);
+        await press("Abrir resumen mensual");
+      }
+      await month("2026-02");
+      await page.getByText("No se pudo importar.", { exact: false }).waitFor();
+      await month("2026-01");
+      await page.waitForURL("**/edit");
+      const body = await page.inputValue("[name=content]");
+      assert.match(body, /Versión 13 · Pedidos: 1/);
+      assert.match(body, /Versión 14 · Pedidos: 2/);
+      assert.doesNotMatch(body, /Never display/);
+      assert.equal(
+        (await publicPost(await page.inputValue("[name=slug]"))).status,
+        404,
+      );
+      await page.fill("[name=content]", "Mi resumen mensual");
+      await save();
+      await month("2026-01");
+      await page.waitForURL("**/edit");
+      assert.equal(
+        await page.inputValue("[name=content]"),
+        "Mi resumen mensual",
+      );
+      assert.equal(
+        (
+          await db.query(
+            "SELECT count(*) FROM posts WHERE report_key IS NOT NULL",
+          )
+        ).rows[0].count,
+        "2",
+      );
+    },
+  );
 });

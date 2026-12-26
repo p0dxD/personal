@@ -41,6 +41,25 @@ globalThis.fetch = async (input, init) => {
       },
     });
   }
+  if (params.arguments.mes) {
+    const mes = params.arguments.mes;
+    return Response.json({
+      jsonrpc: "2.0",
+      id,
+      result: {
+        structuredContent: {
+          mes,
+          pedidos: mes === "2026-02" ? 99 : 3,
+          actualizaciones: 1,
+          versiones: [
+            { version: 13, pedidos: 1, actualizaciones: 1 },
+            { version: 14, pedidos: 2, actualizaciones: 0 },
+          ],
+          title: "Never display remote text",
+        },
+      },
+    });
+  }
   const version = params.arguments.version;
   if (version === 99) throw Error("offline");
   return Response.json({

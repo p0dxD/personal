@@ -31,11 +31,32 @@ export function reportSettings() {
 }
 type Settings = NonNullable<ReturnType<typeof reportSettings>>;
 type Counts = { version: number; pedidos: number; actualizaciones: number };
+type Period = number | string;
+function valid(period: Period) {
+  return typeof period === "number"
+    ? Number.isSafeInteger(period) && period > 0
+    : typeof period === "string" &&
+        /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(period);
+}
+function countsOK(row: Counts) {
+  return (
+    Number.isSafeInteger(row?.pedidos) &&
+    row.pedidos > 0 &&
+    Number.isSafeInteger(row.actualizaciones) &&
+    row.actualizaciones >= 0 &&
+    row.actualizaciones <= row.pedidos
+  );
+}
 
 async function readTool(
   config: Settings,
   params:
-    | { name: "informe_leer"; arguments: { app: string; version: number } }
+    | {
+        name: "informe_leer";
+        arguments:
+          | { app: string; version: number }
+          | { app: string; mes: string };
+      }
     | { name: "app_estado"; arguments: { app: string } },
 ) {
   // Stateless MCP with JSON responses. Never follow a redirect with a credential.
@@ -85,25 +106,41 @@ async function readTool(
   return c;
 }
 
-async function readCounts(
-  config: Settings,
-  app: string,
-  version: number,
-): Promise<Counts> {
+async function readCounts(config: Settings, app: string, period: Period) {
   const c = await readTool(config, {
     name: "informe_leer",
-    arguments: { app, version },
+    arguments:
+      typeof period === "string"
+        ? { app, mes: period }
+        : { app, version: period },
   });
-  if (
-    c?.version !== version ||
-    !Number.isSafeInteger(c.pedidos) ||
-    c.pedidos < 1 ||
-    !Number.isSafeInteger(c.actualizaciones) ||
-    c.actualizaciones < 0 ||
-    c.actualizaciones > c.pedidos
-  )
-    throw Error("invalid");
-  return { version, pedidos: c.pedidos, actualizaciones: c.actualizaciones };
+  if (!countsOK(c)) throw Error("invalid");
+  const rows: Counts[] = [];
+  if (typeof period === "string") {
+    if (
+      c.mes !== period ||
+      !Array.isArray(c.versiones) ||
+      !c.versiones.length ||
+      c.versiones.length > 100
+    )
+      throw Error("invalid");
+    for (const row of c.versiones) {
+      if (
+        !countsOK(row) ||
+        !Number.isSafeInteger(row.version) ||
+        row.version < 1 ||
+        rows.some((r) => r.version === row.version)
+      )
+        throw Error("invalid");
+      rows.push(row);
+    }
+    if (
+      rows.reduce((n, r) => n + r.pedidos, 0) !== c.pedidos ||
+      rows.reduce((n, r) => n + r.actualizaciones, 0) !== c.actualizaciones
+    )
+      throw Error("invalid");
+  } else if (c.version !== period) throw Error("invalid");
+  return { pedidos: c.pedidos, actualizaciones: c.actualizaciones, rows };
 }
 
 let migration: Promise<void> | undefined;
@@ -127,14 +164,9 @@ async function prepareReports() {
   await migration;
 }
 
-export async function importReport(app: string, version: number) {
+export async function importReport(app: string, version: Period) {
   const config = reportSettings();
-  if (
-    !config?.apps.includes(app) ||
-    !Number.isSafeInteger(version) ||
-    version < 1
-  )
-    throw Error("selection");
+  if (!config?.apps.includes(app) || !valid(version)) throw Error("selection");
   await prepareReports();
   const key = createHash("sha256")
     .update(JSON.stringify([config.origin, app, version]))
@@ -148,26 +180,52 @@ export async function importReport(app: string, version: number) {
   const existing = await find();
   if (existing) return existing;
   const counts = await readCounts(config, app, version);
-  const title = app + " · Versión " + version;
+  const monthly = typeof version === "string";
+  const title = app + (monthly ? " · Resumen de " : " · Versión ") + version;
+  const breakdown = counts.rows
+    .map(
+      (row) =>
+        "- Versión " +
+        row.version +
+        " · Pedidos: " +
+        row.pedidos +
+        " · Actualizaciones de dependencias: " +
+        row.actualizaciones,
+    )
+    .join("\n");
   const content = [
     "## Qué construí",
     "[Describa el resultado para quien usa la aplicación.]",
     "## Qué cambió",
-    "La versión " + version + " pasó la verificación.",
+    monthly ? breakdown : "La versión " + version + " pasó la verificación.",
     "## Datos",
     "Pedidos publicados: " +
       counts.pedidos +
       ". De ellos, actualizaciones de dependencias: " +
       counts.actualizaciones +
       ".",
-    "Fuente: Libreta de " + app + ", versión " + version + ".",
+    "Fuente: Libreta de " +
+      app +
+      (monthly ? ", mes UTC " : ", versión ") +
+      version +
+      ".",
+    ...(monthly
+      ? [
+          "Los datos corresponden al historial disponible al importar y pueden cubrir solo parte del mes.",
+        ]
+      : []),
     "## Mejoras",
     "[Explique qué mejoró y cómo lo comprobó.]",
   ].join("\n\n");
   // Concurrent imports must never overwrite a draft.
   const result = await query<{ id: number }>(
     "INSERT INTO posts (slug,title,content,language,section,published,report_key) VALUES ($1,$2,$3,'es','blog',false,$4) ON CONFLICT (report_key) DO NOTHING RETURNING id",
-    [app + "-v" + version + "-" + key.slice(0, 10), title, content, key],
+    [
+      app + (monthly ? "-mes-" : "-v") + version + "-" + key.slice(0, 10),
+      title,
+      content,
+      key,
+    ],
   );
   const id = result.rows[0]?.id ?? (await find());
   if (!id) throw Error("save");

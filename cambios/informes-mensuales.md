@@ -1,0 +1,1 @@
+- **Informes:** Puede abrir un borrador mensual privado con cantidades por versión y conservar sus ediciones al volver a consultarlo.

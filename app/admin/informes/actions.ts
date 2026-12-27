@@ -1,12 +1,12 @@
 "use server";
 
 import { requireAdmin } from "@/lib/auth";
-import { recentChanges } from "@/lib/reports";
+import { reportChanges } from "@/lib/reports";
 
-export async function listChanges(app: string, version: number) {
+export async function listChanges(app: string, version: number | string) {
   await requireAdmin();
   try {
-    return await recentChanges(app, version);
+    return await reportChanges(app, version);
   } catch {
     return null;
   }

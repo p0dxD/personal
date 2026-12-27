@@ -50,14 +50,13 @@ function countsOK(row: Counts) {
 
 async function readTool(
   config: Settings,
-  params:
-    | {
-        name: "informe_leer";
-        arguments:
-          | { app: string; version: number }
-          | { app: string; mes: string };
-      }
-    | { name: "app_estado"; arguments: { app: string } },
+  params: {
+    name: "informe_leer";
+    arguments: (
+      | { app: string; version: number }
+      | { app: string; mes: string }
+    ) & { titulos?: boolean };
+  },
 ) {
   // Stateless MCP with JSON responses. Never follow a redirect with a credential.
   const res = await fetch(config.origin + "/mcp", {
@@ -87,7 +86,7 @@ async function readTool(
     const { done, value } = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > (params.name === "app_estado" ? 524288 : 32768)) {
+    if (size > (params.arguments.titulos ? 524288 : 32768)) {
       await reader.cancel();
       throw Error("size");
     }
@@ -106,13 +105,20 @@ async function readTool(
   return c;
 }
 
-async function readCounts(config: Settings, app: string, period: Period) {
+async function readCounts(
+  config: Settings,
+  app: string,
+  period: Period,
+  details = false,
+) {
   const c = await readTool(config, {
     name: "informe_leer",
-    arguments:
-      typeof period === "string"
+    arguments: {
+      ...(typeof period === "string"
         ? { app, mes: period }
-        : { app, version: period },
+        : { app, version: period }),
+      ...(details ? { titulos: true } : {}),
+    },
   });
   if (!countsOK(c)) throw Error("invalid");
   const rows: Counts[] = [];
@@ -140,7 +146,13 @@ async function readCounts(config: Settings, app: string, period: Period) {
     )
       throw Error("invalid");
   } else if (c.version !== period) throw Error("invalid");
-  return { pedidos: c.pedidos, actualizaciones: c.actualizaciones, rows };
+  return {
+    pedidos: c.pedidos,
+    actualizaciones: c.actualizaciones,
+    rows,
+    titles: details ? c.titulos : undefined,
+    partial: c.parcial === true,
+  };
 }
 
 let migration: Promise<void> | undefined;
@@ -236,45 +248,46 @@ export async function importReport(app: string, version: Period) {
 export function reportSource(slug: string) {
   const config = reportSettings();
   if (!config) return;
-  const match = /^(.+)-v([1-9]\d*)-([a-f0-9]{10})$/.exec(slug);
+  const match = /^(.+)-(?:v([1-9]\d*)|mes-(\d{4}-\d{2}))-([a-f0-9]{10})$/.exec(
+    slug,
+  );
   if (!match || !config.apps.includes(match[1])) return;
   const app = match[1],
-    version = Number(match[2]);
+    version = match[3] ?? Number(match[2]);
+  if (!valid(version)) return;
   const key = createHash("sha256")
     .update(JSON.stringify([config.origin, app, version]))
     .digest("hex");
-  if (key.slice(0, 10) !== match[3]) return;
+  if (key.slice(0, 10) !== match[4]) return;
   return { app, version };
 }
 
-export async function recentChanges(app: string, version: number) {
+export async function reportChanges(app: string, version: Period) {
   const config = reportSettings();
-  if (
-    !config?.apps.includes(app) ||
-    !Number.isSafeInteger(version) ||
-    version < 1
-  )
-    throw Error("selection");
-  const data = await readTool(config, {
-    name: "app_estado",
-    arguments: { app },
-  });
-  const rows = data.libreta?.hechos_semana;
-  if (data.app?.nombre !== app || (rows != null && !Array.isArray(rows)))
-    throw Error("invalid");
+  if (!config?.apps.includes(app) || !valid(version)) throw Error("selection");
+  const data = await readCounts(config, app, version, true);
+  const versions =
+    typeof version === "string" ? data.rows.map((r) => r.version) : [version];
+  const rows = data.titles ?? [];
+  if (!Array.isArray(rows) || rows.length > 100) throw Error("invalid");
   const titles = new Set<string>();
-  for (const item of rows ?? []) {
+  let partial = data.partial;
+  for (const item of rows) {
     if (
-      item?.estado !== "publicado" ||
-      item.version !== version ||
-      !["ruta", "encargo", "renovate"].includes(item.fuente) ||
+      !versions.includes(item?.version) ||
       typeof item.titulo !== "string" ||
-      item.titulo.length > 500
-    )
+      Array.from(item.titulo).length > 500
+    ) {
+      partial = true;
       continue;
+    }
     const title = item.titulo.replace(/[\p{Cc}\p{Cf}\s]+/gu, " ").trim();
-    if (title) titles.add(title);
-    if (titles.size === 30) break;
+    if (title)
+      titles.add(
+        typeof version === "string"
+          ? "Versión " + item.version + " · " + title
+          : title,
+      );
   }
-  return [...titles];
+  return { titles: [...titles], partial };
 }

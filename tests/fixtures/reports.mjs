@@ -10,37 +10,23 @@ globalThis.fetch = async (input, init) => {
     req.headers.get("authorization") !==
       "Bearer " + process.env.REPORTS_READER_TOKEN ||
     method !== "tools/call" ||
-    !["informe_leer", "app_estado"].includes(params.name) ||
+    params.name !== "informe_leer" ||
     params.arguments.app !== "shop" ||
     req.redirect !== "error"
   )
     return new Response(null, { status: 403 });
-  if (params.name === "app_estado") {
-    const item = {
-      estado: "publicado",
-      version: 14,
-      fuente: "encargo",
-      titulo: "Nuevo buscador",
-    };
-    return Response.json({
-      jsonrpc: "2.0",
-      id,
-      result: {
-        structuredContent: {
-          app: { nombre: "shop" },
-          libreta: {
-            hechos_semana: [
-              item,
-              item,
-              { ...item, titulo: "![oculto](https://example.com/test)" },
-              { ...item, estado: "integrado", titulo: "No publicado" },
-              { ...item, version: 13, titulo: "Otra versión" },
-            ],
-          },
-        },
-      },
-    });
-  }
+  const titles =
+    params.arguments.titulos === true
+      ? {
+          titulos: [
+            { version: 14, titulo: "Nuevo buscador" },
+            { version: 14, titulo: "Nuevo buscador" },
+            { version: 14, titulo: "![oculto](https://example.com/test)" },
+            { version: 13, titulo: "Otra versión" },
+            { version: 99, titulo: "Fuera del mes" },
+          ],
+        }
+      : {};
   if (params.arguments.mes) {
     const mes = params.arguments.mes;
     return Response.json({
@@ -48,6 +34,7 @@ globalThis.fetch = async (input, init) => {
       id,
       result: {
         structuredContent: {
+          ...titles,
           mes,
           pedidos: mes === "2026-02" ? 99 : 3,
           actualizaciones: 1,
@@ -67,6 +54,7 @@ globalThis.fetch = async (input, init) => {
     id,
     result: {
       structuredContent: {
+        ...titles,
         version,
         pedidos: 1,
         actualizaciones: version === 98 ? 2 : 0,

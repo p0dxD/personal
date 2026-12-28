@@ -52,3 +52,13 @@
 .preview a { display:inline; background:none; padding:0; color:#a00050; border:none; text-decoration:underline }
 .studio [role=alert] { padding:1rem; background:#ffc2d7; border-radius:12px }
 @media(max-width:700px) { .columns { grid-template-columns:minmax(0,1fr); gap:0 } }
+
+.studio .studioNav { margin-bottom: 1.5rem; gap: .6rem }
+.studioNav a[aria-current] { background: #ba0051; color: white; text-decoration: underline; text-underline-offset: .22em }
+.studioNav form { margin: 0 0 0 auto }
+.studioNav :is(a,button) { min-height: 44px; text-align: center }
+@media (max-width: 620px) {
+  .studio .studioNav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .studioNav form { margin: 0 }
+  .studioNav :is(a,button) { width: 100%; padding-inline: .2rem }
+}

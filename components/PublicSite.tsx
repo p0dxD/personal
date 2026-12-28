@@ -69,6 +69,9 @@ export function Site({
         <Link href={url("/about", es) + "#contact"}>
           {es ? "Contacto" : "Contact"}
         </Link>
+        <Link href="/admin" prefetch={false}>
+          {es ? "Editor privado" : "Private editor"}
+        </Link>
       </footer>
     </div>
   );

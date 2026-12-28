@@ -1,3 +1,4 @@
+import StudioNav from "@/components/admin/StudioNav";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
@@ -29,15 +30,16 @@ export default async function Reports({
   if (!settings) notFound();
   return (
     <main className={styles.studio} lang="es">
-      <Link href="/admin">← Publicaciones</Link>
-      <h1>Importar de Rendimiento</h1>
+      <StudioNav current="reports" />
+      <h1>Informes</h1>
+      <h2>Importar de Rendimiento</h2>
       <article>
         <small>Solo lectura · {settings.origin}</small>
         <h2>Crear un borrador con los datos de una versión</h2>
         <p>
           Elija una versión verificada con pedidos publicados en la Libreta. El
           borrador incluye los conteos. En el editor puede consultar los cambios
-          recientes. Si ya la importó, se abrirá su texto sin reemplazarlo.
+          publicados. Si ya la importó, se abrirá su texto sin reemplazarlo.
         </p>
         {(await searchParams).error && (
           <p role="alert">

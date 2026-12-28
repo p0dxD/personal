@@ -79,12 +79,29 @@ test("Report import · isolated PostgreSQL and Next standalone", async (t) => {
     await page.locator("[name=approve]").waitFor();
   };
   const publicPost = (slug) => fetch(endpoint + "/blog/" + slug);
-  await open("/admin/login");
+  await page.goto(endpoint + "/?lang=en", {waitUntil: "domcontentloaded", timeout: 30000});
+  await page.getByRole("link", {name:"Private editor"}).waitFor();
+  await page.goto(endpoint + "/?lang=es", {waitUntil: "domcontentloaded", timeout: 30000});
+  await page.getByRole("link", {name:"Editor privado"}).click();
+  await page.waitForURL(endpoint+"/admin/login");
+  assert.equal(await page.getByRole("navigation",{name:"Área privada"}).count(),0);
   await page.fill("[name=password]", password);
   await page.click("button");
   await page.waitForURL(endpoint + "/admin");
   await page.getByText("Legacy", { exact: true }).waitFor();
   assert.equal((await publicPost("legacy")).status, 200);
+
+  await t.test("Private navigation on mobile and desktop", async () => {
+    const nav = page.getByRole("navigation", {name:"Área privada"});
+    for (const width of [1280, 360]) {
+      await page.setViewportSize({width, height:850});
+      for (const label of ["Nueva entrada", "Informes", "Publicaciones"]) {
+        await nav.getByRole("link", {name:label}).click();
+        await nav.locator('[aria-current="page"]').filter({hasText:label}).waitFor();
+        assert.ok(await nav.evaluate(el => el.scrollWidth <= el.clientWidth));
+      }
+    }
+  });
 
   async function load(n) {
     await open("/admin/informes");

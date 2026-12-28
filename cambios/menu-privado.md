@@ -1,0 +1,1 @@
+- **Editor privado:** Entre desde el pie del sitio y abra Informes desde el menú de cualquier pantalla privada cuando la integración esté configurada.

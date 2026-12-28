@@ -1,5 +1,7 @@
 # Publicaciones privadas
 
+En el pie del sitio, elija **Editor privado** e inicie sesión. El menú superior incluye **Publicaciones**, **Nueva entrada**, **Informes** y **Salir**. Informes aparece al configurar la integración. Guarde su borrador antes de cambiar de pantalla.
+
 Inicie sesión en `/admin`. En **Nueva entrada**, elija el idioma y la sección. La bitácora sugiere cuatro encabezados y los tutoriales empiezan en blanco. Cada dirección debe ser única y se conserva después de crear la entrada. Pulse **Guardar borrador y revisar** para conservar el texto en privado. Lea la vista previa, marque la casilla y elija **Publicar esta revisión**.
 
 Use **Crear versión en inglés** o **Crear versión en español** para asociar la traducción. Cada idioma tiene su propia dirección, borrador y aprobación. Si edita una entrada publicada, sus lectores seguirán viendo la versión aprobada. Una pestaña desactualizada no puede aprobar una revisión posterior. Copie sus cambios antes de volver a cargar el formulario si recibe ese aviso. **Retirar del sitio** oculta solo ese idioma y conserva el borrador. Solo se pueden eliminar entradas retiradas o sin publicar.

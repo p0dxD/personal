@@ -62,3 +62,12 @@
   .studioNav form { margin: 0 }
   .studioNav :is(a,button) { width: 100%; padding-inline: .2rem }
 }
+
+.studio .questions { margin-block: 1.25rem; background: #effbf7; border-left: 4px solid #087061; padding: 1rem }
+.questions h3 { font: bold 1.3rem Georgia, serif }
+.studio .questions textarea { min-height: 4.5rem; resize: vertical }
+.studio .readingPreview { max-width: 62ch; margin: 1.5rem auto 2rem; font-size: 1.1rem; line-height: 1.7; color: #312c45 }
+.studio .readingPreview > h3:first-of-type { font: bold clamp(1.55rem,4vw,2rem)/1.2 Georgia,serif; margin: .6rem 0 }
+.studio .readingPreview h2 { font-size: 1.4rem; margin-top: 1.75em; border-left: 4px solid #087061; padding-left: .65em }
+.studio .readingPreview .intro { color: #675369; border-bottom: 1px solid #211b4033; padding-bottom: 1rem }
+.readingPreview :is(ul,ol) { list-style: revert; padding-left: 1.35rem }

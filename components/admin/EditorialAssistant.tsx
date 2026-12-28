@@ -1,5 +1,7 @@
 "use client";
 
+import ReactMarkdown from "react-markdown";
+import { withoutReportFigures } from "@/lib/editor-material";
 import { reviewEvidence } from "@/lib/editor-evidence";
 import { useState } from "react";
 import styles from "@/app/admin/studio.module.css";
@@ -52,6 +54,12 @@ export default function EditorialAssistant({ content, language, fields, original
   const [details, setDetails] = useState(false);
   const [notes, setNotes] = useState<string[]>([]);
   const writing = mode === "article" || mode === "draft";
+  const [answers, setAnswers] = useState<Record<string,string>>({});
+  const starters = ["¿Qué quería resolver?", "¿Qué cambió para quien lo usa?", "¿Cómo lo comprobó?"];
+  const questions = [...new Set([...starters, ...notes, ...Object.keys(answers)])];
+  const answered = writing ? questions.filter(q => answers[q]?.trim()) : [];
+  const base = writing && !details ? withoutReportFigures(material) : material;
+  const outgoing = [base, ...answered.map(q => q + "\nRespuesta del autor: " + answers[q].trim())].join("\n\n");
   const [consent, setConsent] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState("");
@@ -73,7 +81,6 @@ export default function EditorialAssistant({ content, language, fields, original
 
   function select(value: string) {
     setMaterial(value);
-    setNotes([]);
     setConsent(false);
     setProposal(undefined);
     setRecovery(undefined);
@@ -84,18 +91,19 @@ export default function EditorialAssistant({ content, language, fields, original
     if (!consent || waiting) return;
     setConsent(false);
     setWaiting(true);
-    setNotes([]);
-    setRecovery(undefined);
     setError("");
-    setProposal(undefined);
     try {
       const response = await fetch("/api/editor/proposal", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: material, language, mode, consent, ...(writing ? {voice, details} : {}) }),
+        body: JSON.stringify({ text: outgoing, language, mode, consent, ...(writing ? {voice, details} : {}) }),
       });
       const result = await response.json();
-      if (result.notes) setNotes(result.notes);
+      if (response.ok && !result.error) {
+        setNotes(result.notes ?? []);
+        setProposal(undefined);
+        setRecovery(undefined);
+      }
       if (!response.ok || result.error) setError(result.error || "No se obtuvo una propuesta. Su texto sigue en el editor.");
       else if (full && result.unparsed) setRecovery({text: result.unparsed, previous: content});
       else if (full && !result.fields) setError("La propuesta llegó incompleta. Su borrador se conserva.");
@@ -123,7 +131,7 @@ export default function EditorialAssistant({ content, language, fields, original
             <textarea rows={6} value={material} onChange={e => select(e.target.value)} />
           </label>
           <label>Tarea
-            <select value={mode} onChange={e => { setMode(e.target.value); select(material); }}>
+            <select value={mode} onChange={e => { setMode(e.target.value); setNotes([]); setAnswers({}); select(material); }}>
               <option value="article">Redactar artículo completo</option>
               <option value="translation">Traducir artículo completo</option>
               <option value="draft">Redactar</option>
@@ -140,25 +148,32 @@ export default function EditorialAssistant({ content, language, fields, original
               </select>
             </label>
             <label><input type="checkbox" checked={details} onChange={e => { setDetails(e.target.checked); select(material); }} /> Incluir versiones y estadísticas en la propuesta</label>
-            <p>Antes de redactar, puede responder en el material de arriba. ¿Qué quería resolver? ¿Qué cambió para quien lo usa? ¿Cómo lo comprobó?</p>
-            <p>Si deja la casilla vacía, se pedirá omitir las cifras del informe. Revise el material que se enviará y quite cualquier dato privado.</p>
+            <section className={styles.questions}>
+              <h3>{notes.length ? "Preguntas para usted" : "Contexto opcional"}</h3>
+              <p>Responda solo lo que sepa. Las respuestas se incluyen en la solicitud y se conservan aquí hasta cambiar de tarea o salir.</p>
+              {questions.map(q => <label key={q}>
+                <span>{q}</span>
+                <textarea rows={2} value={answers[q] ?? ""} onChange={e => {
+                  setAnswers({...answers, [q]: e.target.value});
+                  setConsent(false);
+                }} />
+              </label>)}
+            </section>
+            {base !== material && <p>Se quitaron del envío las cifras reconocidas del informe. El original sigue intacto.</p>}
+            <details><summary>Revisar envío completo</summary><pre>{outgoing}</pre></details>
           </>}
           <p>Idioma de destino del borrador · {language === "es" ? "Español" : "Inglés"}</p>
-          {material.length > 16000 && <p role="alert">Reduzca el material a 16 000 caracteres o menos.</p>}
+          {outgoing.length > 16000 && <p role="alert">Reduzca el material a 16 000 caracteres o menos.</p>}
           <label>
             <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />{" "}
             Autorizo enviar este material al servidor de Ollama configurado para esta solicitud.
           </label>
           <button type="button" onClick={requestProposal}
-            disabled={!consent || !material.trim() || material.length > 16000 || waiting}>
-            {waiting ? "Preparando propuesta… Puede tardar hasta tres minutos." : "Solicitar propuesta"}
+            disabled={!consent || !base.trim() || outgoing.length > 16000 || waiting}>
+            {waiting ? "Preparando propuesta… Puede tardar hasta tres minutos." : answered.length && (proposal || notes.length || recovery) ? "Regenerar con mis respuestas" : "Solicitar propuesta"}
           </button>
         </fieldset>
-        {notes.length > 0 && <aside aria-label="Notas de revisión">
-          <h2>Preguntas para usted</h2>
-          <p>Quedan fuera del artículo. Si desea, añada las respuestas al material y solicite otra propuesta.</p>
-          <ul>{notes.map((note,i) => <li key={i}>{note}</li>)}</ul>
-        </aside>}
+        {writing && notes.length > 0 && <p role="status">Hay preguntas nuevas arriba, en «Preguntas para usted».</p>}
         {error && <p role="alert">{error}</p>}
         {recovery && <article>
           <h2>Revise la respuesta de Ollama</h2>
@@ -175,13 +190,19 @@ export default function EditorialAssistant({ content, language, fields, original
         </article>}
         {proposal && <article>
           <h2>Revise los cambios</h2>
+          <section className={styles.readingPreview} aria-label="Vista de lectura">
+            <small>Vista de lectura</small>
+            {proposal.fields?.title && <h3>{proposal.fields.title}</h3>}
+            {proposal.fields?.excerpt && <p className={styles.intro}>{proposal.fields.excerpt}</p>}
+            <ReactMarkdown components={{img: ({alt}) => <span>{alt}</span>, a: ({children}) => <span>{children}</span>}}>{proposal.body}</ReactMarkdown>
+          </section>
           <p>Las líneas tachadas salen del borrador y las subrayadas se agregan. Verifique las cifras y fuentes contra el material enviado.</p>
           {proposal.warnings.map(warning => <p role="alert" key={warning}>{warning}</p>)}
           {proposal.fields && <Comparison before={describe(proposal.previousFields)} after={describe(proposal.fields)} />}
           <Comparison before={proposal.previous} after={proposal.body} />
           {stale && <p role="alert">El borrador cambió. Solicite otra propuesta para conservar sus cambios.</p>}
           <p>Para guardar esta propuesta, pulse «Usar en el editor» y después «Guardar borrador y revisar». {!proposal.fields && "El título se escribe por separado."}</p>
-          <button type="button" disabled={Boolean(stale)} onClick={() => {
+          <button type="button" disabled={waiting || Boolean(stale)} onClick={() => {
             setUndo(proposal);
             onApply(proposal.body, proposal.fields);
             setProposal(undefined);

@@ -1,5 +1,7 @@
 # Private publishing
 
+Choose **Private editor** in the site footer and sign in. The top menu offers **Publicaciones**, **Nueva entrada**, **Informes** and **Salir**. Informes appears when the integration is configured. Save your draft before leaving the editor.
+
 Sign in at `/admin`. In **Nueva entrada**, choose the language and section. A build note starts with four suggested headings. Tutorials start blank. The address must be unique and stays fixed after creation. Use **Guardar borrador y revisar** to save the article privately. After reading the preview, check the approval box and choose **Publicar esta revisión**.
 
 Use **Crear versión en inglés** or **Crear versión en español** to link a translation. Each language has a separate address, draft and approval. Editing a published entry leaves the last approved text public. A stale tab cannot publish a newer revision. Copy unsaved changes before reloading a stale form. **Retirar del sitio** removes just that language from public view and preserves its draft. Permanent deletion is available only when it is offline.

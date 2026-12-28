@@ -3,7 +3,6 @@
 import EditorialAssistant from "./EditorialAssistant";
 import ReportChanges from "./ReportChanges";
 import { useActionState, useState } from "react";
-import Link from "next/link";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
 import type { Post } from "@/lib/posts";
 import styles from "@/app/admin/studio.module.css";
@@ -11,6 +10,7 @@ import { slugify } from "./slug";
 import MarkdownImport from "./MarkdownImport";
 
 type Props = {
+  navigation: React.ReactNode;
   report?: { app: string; version: number | string };
   action: (previous: string, form: FormData) => Promise<string>;
   post?: Post;
@@ -22,7 +22,7 @@ const outline = {
   en: "## What I built\n\n\n## What changed\n\n\n## Data\n\n\n## Improvements\n\n",
 };
 
-export default function PostEditor({ action, post, source, report }: Props) {
+export default function PostEditor({ navigation, action, post, source, report }: Props) {
   const [error, save, pending] = useActionState(action, "");
   const [language, setLanguage] = useState(post?.language ?? (source?.language === "es" ? "en" : "es"));
   const [section, setSection] = useState(post?.section ?? source?.section ?? "blog");
@@ -39,7 +39,7 @@ export default function PostEditor({ action, post, source, report }: Props) {
 
   return (
     <main className={styles.studio} lang="es">
-      <Link href="/admin">← Publicaciones</Link>
+      {navigation}
       <h1>{post ? "Editar borrador" : source ? "Crear traducción" : "Nueva entrada"}</h1>
       {source && <details><summary>Consultar original · {source.title}</summary>
         <pre lang={source.language}>{source.content}</pre></details>}

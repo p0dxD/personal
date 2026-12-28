@@ -1,3 +1,4 @@
+import StudioNav from "@/components/admin/StudioNav";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { getPostByIdForAdmin } from "@/lib/posts";
@@ -12,5 +13,5 @@ export default async function NewPostPage({
   if (from && !/^[1-9]\d{0,8}$/.test(from)) notFound();
   const source = from ? await getPostByIdForAdmin(Number(from)) : undefined;
   if (from && !source) notFound();
-  return <PostEditor source={source ?? undefined} action={saveDraftAction.bind(null, null, 0, source?.id)} />;
+  return <PostEditor navigation={<StudioNav current="new" />} source={source ?? undefined} action={saveDraftAction.bind(null, null, 0, source?.id)} />;
 }

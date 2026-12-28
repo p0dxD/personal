@@ -48,6 +48,10 @@ export default function EditorialAssistant({ content, language, fields, original
   const [open, setOpen] = useState(false);
   const [material, setMaterial] = useState("");
   const [mode, setMode] = useState(original ? "translate" : "draft");
+  const [voice, setVoice] = useState("personal");
+  const [details, setDetails] = useState(false);
+  const [notes, setNotes] = useState<string[]>([]);
+  const writing = mode === "article" || mode === "draft";
   const [consent, setConsent] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState("");
@@ -62,12 +66,14 @@ export default function EditorialAssistant({ content, language, fields, original
 
   function prepareFull() {
     const meta = original ? {title:original.title, excerpt:original.excerpt, tags:original.tags.join(", ")} : fields;
+    if (!original && /mes UTC|resumen de \d{4}-\d{2}/i.test(content + fields.title)) setVoice("monthly");
     setMode(original ? "translation" : "article");
     select(describe(meta) + "\n\n" + (original?.content ?? content));
   }
 
   function select(value: string) {
     setMaterial(value);
+    setNotes([]);
     setConsent(false);
     setProposal(undefined);
     setRecovery(undefined);
@@ -78,6 +84,7 @@ export default function EditorialAssistant({ content, language, fields, original
     if (!consent || waiting) return;
     setConsent(false);
     setWaiting(true);
+    setNotes([]);
     setRecovery(undefined);
     setError("");
     setProposal(undefined);
@@ -85,9 +92,10 @@ export default function EditorialAssistant({ content, language, fields, original
       const response = await fetch("/api/editor/proposal", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: material, language, mode, consent }),
+        body: JSON.stringify({ text: material, language, mode, consent, ...(writing ? {voice, details} : {}) }),
       });
       const result = await response.json();
+      if (result.notes) setNotes(result.notes);
       if (!response.ok || result.error) setError(result.error || "No se obtuvo una propuesta. Su texto sigue en el editor.");
       else if (full && result.unparsed) setRecovery({text: result.unparsed, previous: content});
       else if (full && !result.fields) setError("La propuesta llegó incompleta. Su borrador se conserva.");
@@ -122,6 +130,19 @@ export default function EditorialAssistant({ content, language, fields, original
               <option value="translate">Traducir</option>
             </select>
           </label>
+          {writing && <>
+            <label>Estilo de redacción
+              <select value={voice} onChange={e => { setVoice(e.target.value); select(material); }}>
+                <option value="personal">Artículo personal</option>
+                <option value="technical">Artículo técnico</option>
+                <option value="tutorial">Tutorial paso a paso</option>
+                <option value="monthly">Resumen mensual por temas</option>
+              </select>
+            </label>
+            <label><input type="checkbox" checked={details} onChange={e => { setDetails(e.target.checked); select(material); }} /> Incluir versiones y estadísticas en la propuesta</label>
+            <p>Antes de redactar, puede responder en el material de arriba. ¿Qué quería resolver? ¿Qué cambió para quien lo usa? ¿Cómo lo comprobó?</p>
+            <p>Si deja la casilla vacía, se pedirá omitir las cifras del informe. Revise el material que se enviará y quite cualquier dato privado.</p>
+          </>}
           <p>Idioma de destino del borrador · {language === "es" ? "Español" : "Inglés"}</p>
           {material.length > 16000 && <p role="alert">Reduzca el material a 16 000 caracteres o menos.</p>}
           <label>
@@ -133,6 +154,11 @@ export default function EditorialAssistant({ content, language, fields, original
             {waiting ? "Preparando propuesta… Puede tardar hasta tres minutos." : "Solicitar propuesta"}
           </button>
         </fieldset>
+        {notes.length > 0 && <aside aria-label="Notas de revisión">
+          <h2>Preguntas para usted</h2>
+          <p>Quedan fuera del artículo. Si desea, añada las respuestas al material y solicite otra propuesta.</p>
+          <ul>{notes.map((note,i) => <li key={i}>{note}</li>)}</ul>
+        </aside>}
         {error && <p role="alert">{error}</p>}
         {recovery && <article>
           <h2>Revise la respuesta de Ollama</h2>

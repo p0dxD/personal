@@ -9,7 +9,7 @@ Compare los dos textos. Las líneas tachadas desaparecen y las subrayadas son nu
 ## Del informe a dos borradores
 
 1. En el informe, consulte los cambios recientes y añada solo los títulos que ya revisó. Complete el motivo, el problema y los resultados que pueda respaldar.
-2. Abra la asistencia y pulse **Preparar artículo completo**. Revise el material, autorice el envío y pulse **Solicitar propuesta**. Ollama propone título, resumen, etiquetas y contenido en primera persona.
+2. Abra la asistencia y pulse **Preparar artículo completo**. Revise el material, autorice el envío y pulse **Solicitar propuesta**. Ollama propone título, resumen, etiquetas y contenido según el estilo elegido.
 3. Compare los cuatro campos y revise los datos por confirmar. **Usar en el editor** permite corregirlos antes de guardar. Si cambia algún campo mientras espera, pida otra propuesta con el material actualizado.
 4. Guarde el borrador. En la revisión elija **Crear versión en inglés** y pulse **Preparar traducción completa** dentro de la asistencia. Revise y autorice este segundo envío. Si ya existe una traducción, el enlace abre esa versión para editarla.
 5. Revise y publique cada idioma por separado. Ollama responde en texto con etiquetas. Si falta el título, el resumen o las etiquetas, revise el aviso y complete esos campos. Sus valores anteriores se conservan. Si no se distingue el cuerpo, revise «Texto recuperado», quite lo que no quiera usar y pulse «Comparar sin volver a enviar». La comparación ocurre en el navegador y solo se aplica al pulsar «Usar en el editor». Las respuestas truncadas se rechazan. Un error 500 indica una falla del servidor de Ollama. No hay reenvío automático.
@@ -28,3 +28,11 @@ Podoi desactiva el razonamiento extendido y mantiene activa la conexión mientra
 Con la base de pruebas aislada, Playwright, Chromium y la compilación indicados en [el editor](editor.es.md), ejecute `node --test tests/assistant.mjs`. Las pruebas usan un servidor simulado, el puerto local 35201 y un esquema temporal en `TEST_DATABASE_URL`. No necesitan un modelo real.
 
 Para guardar una traducción, pulse **Usar en el editor**, escriba el título en el idioma de destino y pulse **Guardar borrador y revisar**. No se requieren cifras. Los avisos sobre cantidades añadidas u omitidas son orientativos.
+
+## Elegir el estilo antes de redactar
+
+En **Preparar artículo completo**, elija artículo personal, artículo técnico, tutorial o resumen mensual por temas. Al preparar un informe mensual, el editor reconoce el mes del informe y propone el resumen por temas. Añada al material solo lo que sepa sobre el problema, el cambio y cómo lo comprobó. Deje sin responder lo que desconozca.
+
+**Incluir versiones y estadísticas** indica al modelo si debe mencionar esas cifras en la propuesta. La casilla no elimina información del material enviado. Quite datos privados antes de autorizar. Cambiar una opción requiere volver a autorizar. Revise las cifras aunque haya pedido omitirlas y confirme que el texto refleje su experiencia.
+
+Las preguntas que el modelo marca para revisión aparecen en **Preguntas para usted** y quedan fuera del artículo. Puede responder en el material y solicitar otra propuesta. Revise también el texto por si quedaron preguntas sin marcar. La traducción conserva el texto original sin aplicar el estilo de redacción.

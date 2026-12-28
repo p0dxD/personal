@@ -28,3 +28,11 @@ Podoi disables extended thinking and keeps the connection active while waiting. 
 Use the isolated test database, Playwright, Chromium and production build described in [the editor guide](editor.md). Run `node --test tests/assistant.mjs`. This uses a mock provider, loopback port 35201 and a disposable schema on `TEST_DATABASE_URL`. No live model is required.
 
 To save a translation, apply the suggestion in the editor, enter a title in the target language and save the draft for review. Numbers are optional. Warnings about added or missing figures are advisory.
+
+## Choosing a writing style
+
+Under **Preparar artículo completo**, choose a personal story, technical article, tutorial or thematic monthly summary. Preparing a recognized monthly report suggests the monthly style. Add only known facts about the problem, the change and how you verified it to the material. Skip unknowns.
+
+**Incluir versiones y estadísticas** tells the model whether to mention release numbers and statistics. It does not redact the input. Remove private data before authorizing. Changing an option requires fresh consent. Check the figures and your account of events even when you request a summary without numbers.
+
+Questions marked for review appear under **Preguntas para usted** outside the article. Add answers to the material and request another proposal if needed. Check for unmarked questions too. Translation preserves the original without applying drafting preferences.

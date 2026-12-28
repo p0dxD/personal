@@ -1,0 +1,1 @@
+- **Asistencia editorial:** Elija un estilo, decida si solicita cifras y revise las preguntas marcadas fuera del artículo antes de usar la propuesta.

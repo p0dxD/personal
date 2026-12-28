@@ -35,6 +35,7 @@ test("Optional editorial assistance", async t => {
     const call = calls.at(-1);
     if (call.messages[0].content.includes("TITLE:")) {
       const material = call.messages[1].content;
+      if (material === "Resumen de prueba") return res.end(JSON.stringify({message:{content:"TITLE: Mi mes\nEXCERPT: Cambios\nTAGS: Podoi\nBODY:\nMejoré el editor.\n- [por confirmar] ¿Qué impacto tuvo?\n[REVIEW] ¿Cómo lo comprobó?"}}));
       if (material === "Unavailable") return res.writeHead(500).end("private provider detail");
       if (material === "Truncated") return res.end(JSON.stringify({done_reason:"length", message:{content:"BODY: Cut"}}));
       if (material === "Markdown") return res.end(JSON.stringify({message:{content:"Aquí tiene:\n**Título:** Mi historia\n## Resumen\nMi resumen\n**Etiquetas:** Blog, Viajes\n\n## Mis viajes\nUna tarde en la plaza."}}));
@@ -211,6 +212,27 @@ test("Optional editorial assistance", async t => {
     const material = page.getByLabel("Material que se enviará");
     assert.match(await material.inputValue(), /Resumen inicial/);
     await consent.check();
+    await t.test("Author chooses voice and reviews questions separately", async () => {
+      const style = page.getByLabel("Estilo de redacción");
+      await style.selectOption("monthly");
+      assert.ok(await send.isDisabled());
+      await material.fill("Resumen de prueba");
+      await consent.check();
+      const details = page.getByLabel("Incluir versiones");
+      await details.check();
+      assert.ok(await send.isDisabled());
+      await consent.check();
+      await send.click();
+      await page.getByText("Preguntas para usted").waitFor();
+      assert.match(calls.at(-1).messages[0].content,/monthly retrospective/);
+      assert.match(calls.at(-1).messages[0].content,/Keep supplied release numbers/);
+      await page.getByText("¿Qué impacto tuvo?",{exact:true}).waitFor();
+      await press("Usar en el editor");
+      assert.equal(await content.inputValue(),"Mejoré el editor.");
+      await press("Deshacer propuesta");
+      await details.uncheck();
+      await style.selectOption("personal");
+    });
     await material.fill("Incomplete");
     assert.ok(await send.isDisabled());
     await consent.check();

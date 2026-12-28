@@ -11,7 +11,7 @@ import { slugify } from "./slug";
 import MarkdownImport from "./MarkdownImport";
 
 type Props = {
-  report?: { app: string; version: number };
+  report?: { app: string; version: number | string };
   action: (previous: string, form: FormData) => Promise<string>;
   post?: Post;
   source?: Post;

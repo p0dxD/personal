@@ -1,0 +1,1 @@
+- **Informes:** Consulte títulos históricos por versión o mes y elija qué cambios añadir al borrador privado antes de pedir una propuesta.

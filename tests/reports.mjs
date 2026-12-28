@@ -126,7 +126,7 @@ test("Report import · isolated PostgreSQL and Next standalone", async (t) => {
     "Only reviewed changes enter the draft, without saving or duplicating",
     async () => {
       await page.getByText("Cambios de shop · Versión 14").click();
-      await press("Consultar cambios recientes");
+      await press("Consultar cambios");
       await page.getByLabel("Descripción 1").waitFor();
       assert.equal(
         await page.getByRole("checkbox", { name: /Incluir cambio/ }).count(),
@@ -215,6 +215,24 @@ test("Report import · isolated PostgreSQL and Next standalone", async (t) => {
       assert.equal(
         (await publicPost(await page.inputValue("[name=slug]"))).status,
         404,
+      );
+      await page.getByText("Cambios de shop · Mes 2026-01").click();
+      await press("Consultar cambios");
+      await page.getByLabel("Descripción 3").waitFor();
+      assert.equal(
+        await page.getByRole("checkbox", { name: /Incluir cambio/ }).count(),
+        3,
+      );
+      assert.equal(await page.inputValue("[name=content]"), body);
+      await page.getByLabel("Incluir cambio 3").check();
+      await press("Añadir al borrador (1)");
+      assert.match(
+        await page.inputValue("[name=content]"),
+        /Versión 13 · Otra versión/,
+      );
+      assert.doesNotMatch(
+        await page.inputValue("[name=content]"),
+        /Nuevo buscador|Fuera del mes/,
       );
       await page.fill("[name=content]", "Mi resumen mensual");
       await save();

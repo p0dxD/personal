@@ -18,7 +18,7 @@ export default function ReportChanges({
   onApply,
 }: {
   app: string;
-  version: number;
+  version: number | string;
   content: string;
   onApply: (text: string) => void;
 }) {
@@ -29,15 +29,18 @@ export default function ReportChanges({
     setBusy(true);
     setNotice("");
     try {
-      const titles = await listChanges(app, version);
-      if (!titles) throw Error();
+      const result = await listChanges(app, version);
+      if (!result) throw Error();
+      const { titles, partial } = result;
       setRows(
         titles.map((title) => ({ title, selected: false, kind: "Cambio" })),
       );
       setNotice(
-        titles.length
-          ? ""
-          : "No hay títulos disponibles para esta versión en la última semana. Puede continuar con los conteos.",
+        partial
+          ? "La lista está incompleta. Revise los cambios disponibles."
+          : titles.length
+            ? ""
+            : "No hay títulos disponibles para esta selección. Puede continuar con los conteos.",
       );
     } catch {
       setNotice(
@@ -69,15 +72,16 @@ export default function ReportChanges({
   return (
     <details>
       <summary>
-        Cambios de {app} · Versión {version}
+        Cambios de {app} · {typeof version === "string" ? "Mes" : "Versión"}{" "}
+        {version}
       </summary>
       <p>
-        Consulte los títulos de la última semana. Pueden contener datos
-        privados. Edite y seleccione solo lo que quiera incluir.
+        Consulte los títulos publicados que conserva la Libreta. Pueden contener
+        datos privados. Edite y seleccione solo lo que quiera incluir.
       </p>
       {!rows.length && (
         <button type="button" disabled={busy} onClick={load}>
-          {busy ? "Consultando…" : "Consultar cambios recientes"}
+          {busy ? "Consultando…" : "Consultar cambios"}
         </button>
       )}
       {rows.map((row, i) => (
@@ -94,7 +98,7 @@ export default function ReportChanges({
             Descripción {i + 1}
             <textarea
               rows={2}
-              maxLength={500}
+              maxLength={1050}
               value={row.title}
               onChange={(e) =>
                 edit(i, {

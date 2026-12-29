@@ -6,7 +6,7 @@ export default function DeleteButton({ action }: { action: () => void }) {
       <button
         type="submit"
         onClick={(e) => {
-          if (!window.confirm("¿Eliminar definitivamente esta versión? No se puede deshacer.")) {
+          if (!window.confirm("¿Eliminar definitivamente esta entrada y su historial en este idioma? No se puede deshacer.")) {
             e.preventDefault();
           }
         }}

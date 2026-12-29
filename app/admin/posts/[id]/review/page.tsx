@@ -21,6 +21,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
       <StudioNav />
       <nav aria-label="Acciones de la publicación">
         <Link href={`/admin/posts/${id}/edit`}>Seguir editando</Link>
+        <Link href={`/admin/posts/${id}/history`}>Historial</Link>
         <Link href={alternate ? `/admin/posts/${alternate}/edit` : `/admin/posts/new?from=${post.id}`}>
           {alternate ? "Editar" : "Crear"} versión en {post.language === "es" ? "inglés" : "español"}
         </Link>

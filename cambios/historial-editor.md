@@ -1,0 +1,1 @@
+- **Historial:** Revise las versiones guardadas de cada idioma y recupere una anterior como borrador sin modificar el artículo público.

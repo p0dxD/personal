@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import VisualEditor from "./VisualEditor";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
 import styles from "@/app/admin/studio.module.css";
 
@@ -21,6 +22,8 @@ export default function WritingDesk({
   excerpt,
   onChange,
 }: Props) {
+  const [visual,setVisual]=useState(false);
+  const unsupported = /~~[^~]|^ *\[.+\]:|^ *[-*+] +\[[ xX]\]|^ *\|?.*---+ *\||<\/?[a-z][^>]*>/im.test(content);
   const area = useRef<HTMLTextAreaElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [target, setTarget] = useState<Selection & { image: boolean }>();
@@ -174,6 +177,11 @@ export default function WritingDesk({
 
   return (
     <section className={styles.desk} aria-label="Redacción">
+      <button type="button" disabled={unsupported} onClick={()=>setVisual(!visual)}>
+        {visual && !unsupported ? (es?"Editar Markdown":"Edit Markdown") : (es?"Editor visual":"Visual editor")}
+      </button>
+      {unsupported && <p>{es?"Conserve el formato especial de este artículo editándolo en Markdown.":"Edit in Markdown to preserve special formatting."}</p>}
+      {visual && !unsupported ? <VisualEditor key={language} content={content} es={es} onChange={onChange}/> : <>
       <div
         className={styles.tools}
         role="group"
@@ -304,7 +312,7 @@ export default function WritingDesk({
         <button type="button" onClick={() => dialog.current?.close()}>
           Cancelar
         </button>
-      </dialog>
+      </dialog></>}
     </section>
   );
 }

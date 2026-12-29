@@ -1,0 +1,1 @@
+- **Redacción:** Edite visualmente en español o inglés y vuelva al Markdown en cualquier momento.

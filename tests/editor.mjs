@@ -267,6 +267,31 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
     await page.locator("article").filter({hasText:"Local guide"}).getByText("Editar",{exact:true}).click();
     assert.equal(await page.inputValue("textarea"), "English draft");
   });
+  await t.test("Visual editing preserves the source until a change and updates the submitted article", async () => {
+    await open("/admin/posts/new");
+    const body=page.locator("[name=content]");
+    const source="## Título\n\n- Primero\n- Segundo\n\n> Mi cita\n";
+    await body.fill(source);
+    const button=name=>page.getByRole("button",{name,exact:true});
+    await button("Editor visual").click();
+    const editor=page.getByRole("textbox",{name:"Texto visual"});
+    await editor.locator("h2").waitFor();
+    assert.equal(await editor.locator("li").count(),2);
+    assert.equal(await editor.locator("blockquote").innerText(),"Mi cita");
+    await button("Editar Markdown").click();
+    assert.equal(await body.inputValue(),source);
+    await body.fill("Inicio");
+    await button("Editor visual").click();
+    await editor.click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" final");
+    await button("Subtítulo").click();
+    await button("Editar Markdown").click();
+    assert.equal(await body.inputValue(),"## Inicio final");
+    await body.fill("- [ ] Pendiente");
+    assert.ok(await button("Editor visual").isDisabled());
+  });
+
   await t.test("Offline copies survive closing a tab and require explicit recovery", async () => {
     const tab = await page.context().newPage();
     await tab.goto(endpoint+"/admin/posts/new");

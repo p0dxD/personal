@@ -42,9 +42,10 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
   }
   const browser = await chromium.launch();
   t.after(() => browser.close());
-  const page = await browser.newPage({ viewport: { width: 390, height: 850 } });
+  const context = await browser.newContext({ viewport: { width: 390, height: 850 } });
+  const page = await context.newPage();
   page.setDefaultTimeout(8000);
-  await page.route("**/*", route => route.request().url().startsWith(endpoint + "/")
+  await context.route("**/*", route => route.request().url().startsWith(endpoint + "/")
     ? route.continue() : route.abort());
   const open = route => page.goto(endpoint + route);
   const press = text => page.getByRole("button", { name: text }).click();
@@ -116,7 +117,15 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
       await field.fill("~~~");
       await tool("Código");
       await preview.locator("pre code").waitFor();
+      // A fresh selection must survive the next paint, even under load.
+      const selected = await field.evaluate(async area => {
+        area.select();
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return area.value.slice(area.selectionStart, area.selectionEnd);
+      });
+      assert.equal(selected, "~~~~\n~~~\n~~~~");
       await field.fill("Ejemplo");
+      assert.equal(await field.inputValue(), "Ejemplo");
       await field.selectText();
       await tool("Enlace");
       await page.getByLabel("Dirección HTTPS").fill("javascript:bad");
@@ -257,5 +266,63 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
     assert.equal((await share("guia-local")).status,404);
     await page.locator("article").filter({hasText:"Local guide"}).getByText("Editar",{exact:true}).click();
     assert.equal(await page.inputValue("textarea"), "English draft");
+  });
+  await t.test("Offline copies survive closing a tab and require explicit recovery", async () => {
+    const tab = await page.context().newPage();
+    await tab.goto(endpoint+"/admin/posts/new");
+    await tab.locator("[name=title]").waitFor();
+    await tab.context().setOffline(true);
+    try {
+      await tab.selectOption("[name=section]","tutorial");
+      await tab.fill("[name=title]","Copia sin conexión");
+      await tab.fill("[name=content]","Contenido privado 547");
+      await tab.getByText(/Copia guardada en este navegador/).waitFor();
+      await tab.getByLabel("Subir portada").setInputFiles("public/bitacora.webp");
+      await tab.getByText("Usar ilustración de la sección").waitFor();
+      await tab.waitForFunction(()=>Object.keys(localStorage).some(k=>k.startsWith("podoi:local:v1:new:") && localStorage.getItem(k).length>100000));
+      assert.doesNotMatch(await tab.evaluate(()=>JSON.stringify(localStorage)),/Contenido privado 547|Copia sin conexión/);
+      await tab.close();
+    } finally { await page.context().setOffline(false); }
+    await open("/admin/posts/new");
+    const summary = page.locator("summary").filter({hasText:"Copia sin conexión"});
+    await summary.click();
+    assert.equal(await page.inputValue("[name=title]"),"");
+    await summary.locator("..").getByText("Recuperar copia").click();
+    assert.equal(await page.inputValue("[name=content]"),"Contenido privado 547");
+    assert.equal(await page.inputValue("[name=section]"),"tutorial");
+    await page.getByText("Usar ilustración de la sección").waitFor();
+    assert.equal((await db.query("SELECT id FROM posts WHERE title='Copia sin conexión'")).rowCount,0);
+    await save();
+    await open("/admin/posts/new");
+    await page.getByText("Guardado automático en este navegador").waitFor();
+    assert.equal(await summary.count(),0);
+    assert.equal((await publicPost("copia-sin-conexion")).status,404);
+  });
+  await t.test("Two tabs preserve independent copies and a newer server revision",async()=>{
+    const {rows:[{id}]}=await db.query("SELECT id FROM posts WHERE slug='legacy'");
+    const path="/admin/posts/"+id+"/edit";
+    await open(path);
+    await page.fill("[name=content]","Pestaña uno");
+    await page.getByText(/Copia guardada en este navegador/).waitFor();
+    assert.equal(await page.inputValue("[name=content]"),"Pestaña uno");
+    const other=await page.context().newPage();
+    await other.goto(endpoint+path);
+    await other.fill("[name=content]","Pestaña dos");
+    await other.getByText(/Copia guardada en este navegador/).waitFor();
+    assert.equal(await other.inputValue("[name=content]"),"Pestaña dos");
+    await other.close();
+    await db.query("UPDATE posts SET revision=revision+1 WHERE id=$1",[id]);
+    await press("Guardar borrador");
+    await page.getByText(/La revisión cambió/).waitFor();
+    await page.reload();
+    const copies=page.getByRole("complementary",{name:"Recuperación local"});
+    await copies.locator("summary").nth(1).waitFor();
+    assert.equal(await copies.locator("summary").count(),2);
+    await copies.locator("summary").first().click();
+    await copies.getByText("La revisión de Podoi cambió.").first().waitFor();
+    await copies.getByRole("button",{name:"Recuperar copia"}).click();
+    assert.equal(await page.inputValue("[name=content]"),"Pestaña dos");
+    await press("Deshacer recuperación");
+    assert.equal(await page.inputValue("[name=content]"),"Before migration");
   });
 });

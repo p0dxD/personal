@@ -45,3 +45,11 @@ En **Redacción**, seleccione una frase para aplicar **Negrita** o **Cursiva**. 
 **Enlace** e **Imagen** piden una dirección HTTPS y una descripción. Para imágenes dentro del artículo, utilice una dirección pública de confianza. La vista previa solicita la imagen a ese sitio. Para cargar una portada desde su dispositivo, use **Subir portada**.
 
 Puede usar Ctrl o ⌘ con B, I o K para negrita, cursiva o enlace. **Ampliar vista previa** muestra la lectura a todo el ancho. Los cambios se ven en Markdown y se guardan únicamente al pulsar **Guardar borrador y revisar**.
+
+## Recuperación en el navegador
+
+El editor guarda automáticamente una copia cifrada en este navegador al modificar la entrada. Espere a ver **Copia guardada en este navegador** antes de cerrar. Incluye el texto, los campos de publicación y la portada ya procesada. El material privado del asistente y las propuestas sin aplicar quedan fuera. Puede seguir escribiendo sin conexión si la página ya está abierta.
+
+Vuelva a conectarse e inicie sesión en el mismo perfil del navegador. Abra **Nueva entrada**, la misma traducción en preparación o **Editar** en la publicación correspondiente. Abra **Copia local** por fecha y título y compare el contenido. **Recuperar copia** la lleva al editor. **Deshacer recuperación** devuelve el texto anterior. Si hay varias pestañas, revise cada copia. Una revisión más reciente en Podoi se indica antes de recuperar. Elija **Eliminar copia local** dos veces para descartar una copia que ya no necesita.
+
+**Guardar borrador y revisar** guarda en Podoi y retira la copia local correspondiente tras confirmar el guardado. La publicación requiere aprobación. Las copias locales no se sincronizan entre dispositivos. Borrar los datos del sitio, terminar una sesión de navegación privada o cambiar la clave de sesión o la identidad de Google configurada puede impedir la recuperación. Si el navegador no tiene espacio o bloquea el almacenamiento, conserve el texto y guarde en Podoi.

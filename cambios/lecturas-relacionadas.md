@@ -1,0 +1,1 @@
+- **Lectura:** Al final de cada artículo aparecen hasta tres lecturas publicadas en el mismo idioma con etiquetas en común.

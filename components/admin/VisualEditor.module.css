@@ -1,0 +1,10 @@
+.surface {min-width:0;overflow-wrap:anywhere}
+.bar {display:flex;flex-wrap:wrap;gap:.45rem;margin-block:1rem}
+.surface :global(.ProseMirror) {min-height:20rem;padding:clamp(1rem,4vw,3rem);border:1px solid currentColor;border-radius:1rem;font-size:1.12rem;line-height:1.7}
+.surface :global(.ProseMirror) :is(h1,h2,h3) {font: bold 1.55em/1.25 Georgia,serif;margin-block:1em .5em}
+.surface blockquote {border-inline-start:.3rem solid #179488;padding-inline-start:1rem;font-style:italic}
+.surface ul {list-style:disc}
+.surface ol {list-style:decimal}
+.surface :is(ul,ol) {padding-inline-start:1.5rem}
+.surface img {max-width:100%;height:auto}
+.surface pre {white-space:pre-wrap}

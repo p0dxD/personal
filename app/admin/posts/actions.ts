@@ -13,7 +13,7 @@ export async function saveDraftAction(
   sourceId: number | undefined,
   _previous: string,
   form: FormData
-): Promise<string> {
+): Promise<string | number> {
   await requireAdmin();
   const value = (key: string) => String(form.get(key) ?? "").trim();
   const title = value("title");
@@ -66,7 +66,7 @@ export async function saveDraftAction(
     return "No se pudo guardar. Conserve su texto e inténtelo de nuevo.";
   }
   revalidatePath("/admin");
-  redirect(`/admin/posts/${savedId}/review`);
+  return savedId ?? "No se pudo identificar el borrador guardado.";
 }
 
 export async function deletePostAction(id: number, revision: number) {

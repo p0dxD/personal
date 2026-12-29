@@ -3,10 +3,10 @@
 import Image from "next/image";
 import { useState } from "react";
 
-export default function CoverPicker({ initial, tutorial, onBusy }: {
+export default function CoverPicker({ initial, cover, setCover, tutorial, onBusy }: {
+  cover: string; setCover: (next:string) => void;
   initial?: string | null; tutorial: boolean; onBusy: (busy: boolean) => void;
 }) {
-  const [cover, setCover] = useState(initial ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function choose(file: File) {

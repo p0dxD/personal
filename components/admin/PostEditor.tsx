@@ -1,9 +1,10 @@
 "use client";
 
+import LocalRecovery, {type Snapshot} from "./LocalRecovery";
 import CoverPicker from "./CoverPicker";
 import EditorialAssistant from "./EditorialAssistant";
 import ReportChanges from "./ReportChanges";
-import { useActionState, useState } from "react";
+import { useActionState, useState, useRef } from "react";
 import WritingDesk from "./WritingDesk";
 import type { Post } from "@/lib/posts";
 import styles from "@/app/admin/studio.module.css";
@@ -11,9 +12,11 @@ import { slugify } from "./slug";
 import MarkdownImport from "./MarkdownImport";
 
 type Props = {
+  recoverySecret: string;
+  scope: string;
   navigation: React.ReactNode;
   report?: { app: string; version: number | string };
-  action: (previous: string, form: FormData) => Promise<string>;
+  action: (previous: string, form: FormData) => Promise<string | number>;
   post?: Post;
   source?: Post;
 };
@@ -23,9 +26,18 @@ const outline = {
   en: "## What I built\n\n\n## What changed\n\n\n## Data\n\n\n## Improvements\n\n",
 };
 
-export default function PostEditor({ navigation, action, post, source, report }: Props) {
+export default function PostEditor({ recoverySecret, scope, navigation, action, post, source, report }: Props) {
   const [coverBusy, setCoverBusy] = useState(false);
-  const [error, save, pending] = useActionState(action, "");
+  const savedRef = useRef<() => void>(()=>{});
+  const [cover, setCover] = useState(post?.cover ?? source?.cover ?? "");
+  const [error, save, pending] = useActionState(async (previous:string, form:FormData) => {
+    if (!navigator.onLine) return "Sin conexión. Vuelva a intentar guardar en Podoi cuando recupere la conexión.";
+    const result = await action(previous, form);
+    if (typeof result === "string") return result;
+    savedRef.current();
+    window.location.replace("/admin/posts/"+result+"/review");
+    return "";
+  }, "");
   const [language, setLanguage] = useState(post?.language ?? (source?.language === "es" ? "en" : "es"));
   const [section, setSection] = useState(post?.section ?? source?.section ?? "blog");
   const [title, setTitle] = useState(post?.title ?? "");
@@ -38,11 +50,18 @@ export default function PostEditor({ navigation, action, post, source, report }:
     !post && !slugify(slug ?? title) ? "Revise la dirección" :
     !content.trim() ? "Añada el contenido" : "";
   const fixed = Boolean(post || source);
+  function restore(copy:Snapshot) {
+    if (!fixed) {setLanguage(copy.language);setSection(copy.section);}
+    if (!post) setSlug(copy.slug);
+    setTitle(copy.title);setExcerpt(copy.excerpt);setTags(copy.tags);setText(copy.content);setCover(copy.cover);
+  }
 
   return (
     <main className={styles.studio} lang="es">
       {navigation}
       <h1>{post ? "Editar borrador" : source ? "Crear traducción" : "Nueva entrada"}</h1>
+      <LocalRecovery secret={recoverySecret} scope={scope} revision={post?.revision ?? source?.revision ?? 0}
+        snapshot={{language,section,title,slug,excerpt,tags,content,cover}} restore={restore} savedRef={savedRef} />
       {source && <details><summary>Consultar original · {source.title}</summary>
         <pre lang={source.language}>{source.content}</pre></details>}
       {report && <ReportChanges {...report} content={content} onApply={setText} />}
@@ -55,6 +74,7 @@ export default function PostEditor({ navigation, action, post, source, report }:
         }}
       />
       <form action={save} onSubmit={e => { if (coverBusy) e.preventDefault(); }}>
+        <fieldset disabled={pending} style={{minWidth:0}}>
         <div className={styles.columns}>
           <label>Idioma
             <select name="language" value={language} disabled={fixed}
@@ -72,7 +92,7 @@ export default function PostEditor({ navigation, action, post, source, report }:
         <label>Título
           <input name="title" required value={title} onChange={e => setTitle(e.target.value)} />
         </label>
-        <CoverPicker initial={post?.cover ?? source?.cover} tutorial={section === "tutorial"} onBusy={setCoverBusy} />
+        <CoverPicker cover={cover} setCover={setCover} initial={post?.cover ?? source?.cover} tutorial={section === "tutorial"} onBusy={setCoverBusy} />
         <label>Dirección única por idioma
           <input name="slug" required readOnly={Boolean(post)} value={slug ?? slugify(title)}
             onChange={e => setSlug(e.target.value)} />
@@ -98,6 +118,7 @@ export default function PostEditor({ navigation, action, post, source, report }:
         <button className={styles.primary} disabled={pending || coverBusy}>
           {pending ? "Guardando…" : "Guardar borrador y revisar"}
         </button>
+        </fieldset>
         <p>La publicación requiere su aprobación en el siguiente paso.</p>
       </form>
     </main>

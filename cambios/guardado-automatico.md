@@ -1,0 +1,1 @@
+- **Editor:** Recupere texto y portada desde una copia automática cifrada en el mismo navegador. Las pestañas tienen copias independientes y el guardado en Podoi conserva la revisión manual.

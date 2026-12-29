@@ -4,11 +4,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { getPostByIdForAdmin, linkedTranslationId } from "@/lib/posts";
-import { approveAction } from "@/app/admin/posts/actions";
+import { approveAction, scheduleAction } from "@/app/admin/posts/actions";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
 import styles from "@/app/admin/studio.module.css";
 
-export default async function ReviewPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ReviewPage({ params,searchParams }: { searchParams:Promise<{invalid?:string}>; params: Promise<{ id: string }> }) {
   await requireAdmin();
   const { id } = await params;
   if (!/^[1-9]\d{0,8}$/.test(id)) notFound();
@@ -36,6 +36,20 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
         <p>{post.tags.join(" · ")}</p>
         <div className={styles.preview}><MarkdownRenderer content={post.content} /></div>
       </article>
+      {(await searchParams).invalid && <p role="alert">Elija una fecha futura en UTC y confirme la revisión.</p>}
+      {post.publish_at && <form action={scheduleAction.bind(null,post.id,post.revision)}>
+        <p>Programada para {post.publish_at.toISOString().slice(0,16).replace("T"," ")} UTC</p>
+        <button name="cancel" value="yes">Cancelar programación</button>
+      </form>}
+      {pending && <details>
+        <summary>{post.language==="en"?"Schedule publication":"Programar publicación"}</summary>
+        <form action={scheduleAction.bind(null,post.id,post.revision)}>
+          <p>Guardar cambios cancela la programación. La revisión aparecerá con la primera visita a partir de la fecha indicada.</p>
+          <label>Fecha y hora UTC<input type="datetime-local" name="when" required/></label>
+          <label><input type="checkbox" name="scheduledApproval" required value="yes"/> Apruebo esta revisión para la fecha elegida.</label>
+          <button>Programar revisión</button>
+        </form>
+      </details>}
       {pending && (
         <form action={approveAction.bind(null, post.id, post.revision)}>
           <label><input name="approve" value="yes" required type="checkbox" /> Apruebo la revisión {post.revision} en {post.language === "es" ? "español" : "inglés"} para su publicación.</label>

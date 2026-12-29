@@ -29,3 +29,13 @@ The test launches the standalone build on loopback port 35204 and creates then d
 The required test step runs `sh tests/ci.sh` in the Playwright image pinned in rendimiento.yaml. It uses Linux x64, temporary PostgreSQL over a local socket and simulated services. It includes the assistant and report suites when present on the branch.
 
 The public article has one main heading. A matching first Markdown heading is omitted. Bullet lists under “What changed” appear as numbered changes. Reading time assumes 220 words per minute.
+
+## Covers and reading
+
+Under **Portada**, choose **Subir portada** to upload a landscape JPEG, PNG or WebP. A 3:2 aspect ratio works best. The browser resizes the image and the server converts it to WebP without metadata. Try a smaller image if processing fails. **Usar ilustración de la sección** restores the built-in laptop for build notes or notebook for tutorials. This requires neither Ollama nor an image service.
+
+Save and review the draft before approving. A replacement remains private until its revision is published. A new translation starts with the original cover and can be edited independently. Covers are decorative. Include essential information in the text.
+
+Add two or more level-two headings (`##`) for an automatic table of contents. On mobile, expand **In this article**. Put `> **Tip:** Review your draft.` on a separate line to highlight a tip. **Note** works too. Previous and next links include only published articles from the same section and language.
+
+The first authenticated visit applies `db/migrations/0003_covers.sql` after the editor migration. If the application cannot alter tables, run it as the schema owner. Back up the database to preserve uploaded images.

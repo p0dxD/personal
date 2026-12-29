@@ -1,3 +1,9 @@
+import Image from "next/image";
+import { unified } from "unified";
+import remarkParse from "remark-parse";
+import remarkGfm from "remark-gfm";
+import { toString } from "mdast-util-to-string";
+import ArticleIndex from "@/components/ArticleIndex";
 import {
   Site,
   entryUrl,
@@ -47,9 +53,14 @@ export default async function BlogPostPage({
   const es = lang ? lang === "es" : post.language === "es";
   const tutorial = isTutorial(post),
     section = tutorial ? "/tutorials" : "/blog";
-  const translations: Entry[] = post.translation_group
-    ? await getPublishedPosts()
-    : [];
+  const translations = await getPublishedPosts();
+  const siblings = translations.filter(item => isTutorial(item) === tutorial && (item.language ?? "en") === (post.language ?? "en"));
+  const position = siblings.findIndex(item => item.id === post.id);
+  const previous = position >= 0 ? siblings[position + 1] : undefined;
+  const next = position > 0 ? siblings[position - 1] : undefined;
+  const blocks = unified().use(remarkParse).use(remarkGfm).parse(post.content).children;
+  const headings = blocks.flatMap((block,i) => block.type === "heading" && block.depth <= 2 &&
+    !(i === 0 && block.depth === 1 && toString(block).trim() === post.title.trim()) ? [toString(block)] : []);
   const other = translations.find(
     (p) =>
       p.translation_group === post.translation_group &&
@@ -81,7 +92,10 @@ export default async function BlogPostPage({
           </p>
         )}
         <div lang={post.language ?? "en"}>
-          <h1>{post.title}</h1>
+          <header className="story-hero">
+            <div>
+              <div className="story-tags">{(post.tags.length ? post.tags : [tutorial ? "Tutorial" : (es ? "Bitácora" : "Build notes")]).map(tag => <b key={tag}>{tag}</b>)}</div>
+              <h1>{post.title}</h1>
           <small>
             {new Date(post.created_at).toLocaleDateString(
               es ? "es-MX" : "en-US",
@@ -89,15 +103,20 @@ export default async function BlogPostPage({
             )}
             {" · "}{minutes} {es ? "min de lectura" : "min read"}
           </small>
-          <div className="facts">
-            {post.tags.map((tag) => (
-              <b key={tag}>{tag}</b>
-            ))}
-          </div>
-          <div className="post-content">
-            <MarkdownRenderer content={post.content} articleTitle={post.title} />
+            </div>
+            <Image unoptimized loading="eager" src={post.cover || (tutorial ? "/tutorial.webp" : "/bitacora.webp")} alt="" width={1152} height={768} />
+          </header>
+          <div className={headings.length >= 2 ? "story-columns" : "story-single"}>
+            {headings.length >= 2 && <ArticleIndex headings={headings} es={es} />}
+            <div className="post-content">
+              <MarkdownRenderer content={post.content} articleTitle={post.title} />
+            </div>
           </div>
         </div>
+        {(previous || next) && <div className="story-neighbors">
+          {previous && <Link rel="prev" href={entryUrl(previous)}>← {es ? "Artículo anterior" : "Previous article"}<span>{previous.title}</span></Link>}
+          {next && <Link rel="next" href={entryUrl(next)}>{es ? "Siguiente artículo" : "Next article"} →<span>{next.title}</span></Link>}
+        </div>}
       </article>
     </Site>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import CoverPicker from "./CoverPicker";
 import EditorialAssistant from "./EditorialAssistant";
 import ReportChanges from "./ReportChanges";
 import { useActionState, useState } from "react";
@@ -23,6 +24,7 @@ const outline = {
 };
 
 export default function PostEditor({ navigation, action, post, source, report }: Props) {
+  const [coverBusy, setCoverBusy] = useState(false);
   const [error, save, pending] = useActionState(action, "");
   const [language, setLanguage] = useState(post?.language ?? (source?.language === "es" ? "en" : "es"));
   const [section, setSection] = useState(post?.section ?? source?.section ?? "blog");
@@ -45,14 +47,14 @@ export default function PostEditor({ navigation, action, post, source, report }:
         <pre lang={source.language}>{source.content}</pre></details>}
       {report && <ReportChanges {...report} content={content} onApply={setText} />}
       <MarkdownImport
-        disabled={pending}
+        disabled={pending || coverBusy}
         hasText={Boolean(title || text)}
         onApply={draft => {
           setTitle(draft.title);
           setText(draft.content);
         }}
       />
-      <form action={save}>
+      <form action={save} onSubmit={e => { if (coverBusy) e.preventDefault(); }}>
         <div className={styles.columns}>
           <label>Idioma
             <select name="language" value={language} disabled={fixed}
@@ -70,6 +72,7 @@ export default function PostEditor({ navigation, action, post, source, report }:
         <label>Título
           <input name="title" required value={title} onChange={e => setTitle(e.target.value)} />
         </label>
+        <CoverPicker initial={post?.cover ?? source?.cover} tutorial={section === "tutorial"} onBusy={setCoverBusy} />
         <label>Dirección única por idioma
           <input name="slug" required readOnly={Boolean(post)} value={slug ?? slugify(title)}
             onChange={e => setSlug(e.target.value)} />
@@ -103,7 +106,7 @@ export default function PostEditor({ navigation, action, post, source, report }:
           }} />
         {missing && <p role="status">{missing} para guardar el borrador.</p>}
         {error && <p role="alert">{error}</p>}
-        <button className={styles.primary} disabled={pending}>
+        <button className={styles.primary} disabled={pending || coverBusy}>
           {pending ? "Guardando…" : "Guardar borrador y revisar"}
         </button>
         <p>La publicación requiere su aprobación en el siguiente paso.</p>

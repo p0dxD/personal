@@ -323,3 +323,39 @@
 
 .podoi .reading .post-content > p { max-width: 62ch; margin-block: 0 1.2em; text-wrap: pretty }
 .podoi .reading .post-content > h2 { border-inline-start: 4px solid #087061; padding-inline-start: .65em; margin-block: 1.8em .7em; text-wrap: balance }
+
+.podoi .reading { max-width: 1120px; padding-block: 1.4rem 3rem }
+.story-hero { display:grid; grid-template-columns: minmax(0, .95fr) minmax(0,1.05fr); align-items:center; gap: 2rem; padding-block: 1.5rem 2rem; border-bottom: 2px solid #211b40 }
+.story-hero img { width:100%; height:auto; aspect-ratio:3/2; object-fit:contain; border-radius:1rem }
+.podoi .reading .story-hero h1 { font-size:clamp(2rem,4vw,3.45rem); line-height:1.09; text-wrap:balance }
+.story-tags { display:flex; gap:.5rem; flex-wrap:wrap }
+.story-tags b { font-size:.9rem; background:#90e7dc; padding:.22rem .85rem; border-radius:2rem }
+.story-tags b:nth-child(3n+2) { background:#ffce70 }
+.story-tags b:nth-child(3n) { background:#ffc4ce }
+.story-columns { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 2.85fr); gap:5%; align-items:start }
+.story-single { max-width:68ch; margin:auto }
+.podoi .reading .post-content { margin:0; padding-top:2rem; border:0; min-width:0 }
+.story-index { position:sticky; top:1rem; padding-top:2rem; max-height:85vh; overflow:auto }
+.story-index :is(strong,summary) { display:block; font:600 1.28rem/1.3 var(--article-display),Georgia,serif; margin-bottom:1rem }
+.story-index details { display:none }
+.podoi .reading .story-index a { display:block; padding:.35rem .7rem; border-left:4px solid transparent; color:#312c45; font-size:1rem; font-weight:400 }
+.podoi .reading .story-index a[aria-current] { border-color:#078274; font-weight:700 }
+.story-columns h2 { scroll-margin-top:1rem }
+.podoi .reading .story-tip { font-style:normal; border:0; background:#dcf4e9; padding:1rem 1.25rem; border-radius:1rem; margin:1.5rem 0 }
+.podoi .reading .story-tip p { margin:0 }
+.story-tip p:first-child::before { content:"💡"; margin-right:.5rem }
+.story-neighbors { display:flex; justify-content:space-between; gap:1rem; border-top:2px solid; margin-top:2.5rem; padding-top:1rem }
+.story-neighbors a { max-width:48% }
+.story-neighbors a[rel=next] { margin-left:auto; text-align:right }
+.story-neighbors span { display:block; font-size:1rem; color:#312c45; font-weight:400 }
+@media(max-width:760px){
+  .story-hero,.story-columns { display:block }
+  .story-hero img { margin-top:1rem }
+  .story-hero { padding-block:1rem }
+  .story-index { position:static; padding:0; max-height:none }
+  .story-index > div { display:none }
+  .story-index details { display:block; padding:1rem 0; border-bottom:1px solid }
+  .story-index summary { display:list-item; cursor:pointer; margin:0 }
+  .story-index details[open] summary { margin-bottom:.7rem }
+  .podoi .reading .post-content { padding-top:1.25rem }
+}

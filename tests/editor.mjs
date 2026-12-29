@@ -26,6 +26,7 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
   });
   await db.query(await readFile("db/schema.sql", "utf8"));
   await db.query("INSERT INTO posts (title,slug,content,published) VALUES ('Legacy','legacy','Before migration',true)");
+  await cp("public", ".next/standalone/public", { recursive: true });
   await cp(".next/static", ".next/standalone/.next/static", { recursive: true });
   const password = randomUUID();
   const server = spawn(process.execPath, [".next/standalone/server.js"], {
@@ -62,14 +63,21 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
 
   await t.test("Published articles use readable type and preserve the heading hierarchy", async () => {
     const title = "Cómo conecté mi blog con Rendimiento sin crear dependencias";
-    const body = "# " + title + "\n\n# Informes para el blog\n\nTexto del artículo.\n\n## Qué cambió\n\n- **Cambio:** Informes opcionales\n- **Mejora:** Elegir la instancia";
+    const body = "# " + title + "\n\n# Informes para el blog\n\nTexto del artículo.\n\n> **Consejo:** Revise el borrador.\n\n## Qué cambió\n\n- **Cambio:** Informes opcionales\n- **Mejora:** Elegir la instancia";
     await db.query("UPDATE posts SET title=$1, content=$2 WHERE slug='legacy'", [title, body]);
+    await db.query("INSERT INTO posts (title,slug,content,published,created_at) VALUES ('Older','older','Earlier',true,now()-interval '1 day')");
     for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: 850 });
       await open("/blog/legacy?lang=es");
       await page.evaluate(() => document.fonts.ready);
       assert.equal(await page.locator("article h1").count(), 1);
       assert.equal(await page.locator("article h2").count(), 2);
+      await page.locator(".story-tip").waitFor();
+      assert.equal(await page.locator('.story-neighbors a[rel=prev]').getAttribute("href"),"/blog/older");
+      assert.ok(await page.locator(".story-hero img").evaluate(img => img.naturalWidth > 0));
+      if (width === 390) await page.locator(".story-index summary").click();
+      await page.locator('.story-index a:visible').last().click();
+      assert.equal(new URL(page.url()).hash,"#section-1");
       assert.equal(await page.locator(".release-changes > li").count(), 2);
       assert.equal(await page.locator(".release-changes > li").first().evaluate(el => getComputedStyle(el).color), "rgb(49, 44, 69)");
       assert.match(await page.locator("article h1").evaluate(el => getComputedStyle(el).fontFamily), /Fraunces/i);
@@ -77,6 +85,7 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
       assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
     }
     await page.setViewportSize({width:390,height:850});
+    await db.query("DELETE FROM posts WHERE slug='older'");
     await db.query("UPDATE posts SET title='Legacy', content='Before migration' WHERE slug='legacy'");
     await open("/admin");
   });
@@ -128,14 +137,20 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
     await page.waitForURL(endpoint + "/admin");
     await page.locator("article").filter({hasText:"Guía local"}).getByText("Editar",{exact:true}).click();
     await page.fill("textarea", "Revisión privada");
+    await page.getByLabel("Subir portada").setInputFiles("public/bitacora.webp");
+    await page.getByText("Usar ilustración de la sección").waitFor();
     await save();
     const visible = await (await publicPost("guia-local")).text();
     assert.match(visible, /Texto secreto de prueba/);
     assert.doesNotMatch(visible, /Revisión privada/);
+    assert.match(visible, /tutorial\.webp/);
+    assert.doesNotMatch(visible, /data:image\/webp;base64/);
+    assert.match(await page.getByAltText("Portada de esta revisión").getAttribute("src"), /^data:image\/webp;base64/);
     await page.check("[name=approve]");
     await press("Publicar esta revisión");
     await page.waitForURL(endpoint + "/admin");
     assert.match(await (await publicPost("guia-local")).text(), /Revisión privada/);
+    assert.match(await (await publicPost("guia-local")).text(),/data:image\/webp;base64/);
     assert.equal((await publicPost("local-guide")).status, 404);
     await page.locator("article").filter({hasText:"Guía local"}).getByText("Retirar del sitio").click();
     await page.locator("article").filter({hasText:"Guía local"}).getByText("Eliminar").waitFor();

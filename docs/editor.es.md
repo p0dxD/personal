@@ -19,3 +19,13 @@ Use una base desechable con permiso para crear esquemas. Configure `TEST_DATABAS
 El paso obligatorio de pruebas ejecuta `sh tests/ci.sh` en la imagen de Playwright indicada en rendimiento.yaml. Usa Linux x64, PostgreSQL temporal por socket local y servicios simulados. Incluye las pruebas de asistencia e informes cuando están presentes en la rama.
 
 En la página pública, el título de la entrada es el único encabezado principal. Si el Markdown comienza con el mismo título se omite esa repetición. Las listas con guiones bajo «Qué cambió» se presentan numeradas. El tiempo de lectura se estima con 220 palabras por minuto.
+
+## Portadas y lectura
+
+En **Portada**, elija **Subir portada** para seleccionar una imagen JPG, PNG o WebP horizontal. La proporción recomendada es 3:2. El navegador reduce la imagen y el servidor la convierte a WebP sin metadatos. Si falla, elija una imagen más pequeña. Para volver a la opción automática pulse **Usar ilustración de la sección**. La bitácora muestra la computadora y los tutoriales el cuaderno. No se llama a Ollama ni a un proveedor de imágenes.
+
+Guarde el borrador y revise la portada antes de aprobar. La imagen nueva permanece privada hasta publicar esa revisión. Al iniciar una traducción se sugiere la portada del original y después se edita por separado. Las portadas son decorativas. Describa en el texto cualquier información indispensable.
+
+Use dos o más subtítulos de nivel dos (`##`) para generar el índice. En celular, toque **En este artículo**. Para destacar un consejo escriba `> **Consejo:** Revise el borrador.` en una línea aparte. También se admite **Nota**. Los enlaces anterior y siguiente solo incluyen artículos publicados de la misma sección e idioma.
+
+La primera visita autorizada aplica `db/migrations/0003_covers.sql` después de la migración del editor. Si la cuenta no tiene permisos para modificar tablas, aplíquela con la cuenta propietaria. Incluya la base de datos en sus respaldos para conservar las imágenes.

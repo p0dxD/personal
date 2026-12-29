@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 export async function testImport(t, { page, db, open, press, save, publicPost }) {
   const preview = page.getByRole("region", { name: "Vista previa del archivo" });
-  const choose = file => page.setInputFiles('input[type=file]', file);
+  const choose = file => page.setInputFiles('input[type=file][accept*=".md"]', file);
   const upload = buffer => choose({ name: "guide.md", mimeType: "text/markdown", buffer });
 
   await t.test("[encargo 200.1] Import the 199 Markdown report offline and save a private draft", async () => {

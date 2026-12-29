@@ -1,0 +1,1 @@
+- **Lectura:** Cada sección incluye una portada ilustrada. Puede subir otra y revisarla antes de publicar. Los artículos incluyen índice automático, consejos destacados y navegación por idioma y sección.

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import StudioNav from "@/components/admin/StudioNav";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -29,6 +30,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
       <article lang={post.language}>
         <small>{post.slug}</small>
         <h2>{post.title}</h2>
+        <Image unoptimized src={post.cover || (post.section === "tutorial" ? "/tutorial.webp" : "/bitacora.webp")} width={540} height={360} alt="Portada de esta revisión" style={{maxWidth:"100%",height:"auto"}} />
         <p>{post.excerpt}</p>
         <p>{post.tags.join(" · ")}</p>
         <div className={styles.preview}><MarkdownRenderer content={post.content} /></div>

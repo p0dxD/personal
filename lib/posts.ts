@@ -3,6 +3,7 @@ import path from "node:path";
 import { query } from "@/lib/db";
 
 export type Post = {
+  cover?: string | null;
   id: number;
   language: "es" | "en";
   section: "blog" | "tutorial";
@@ -19,6 +20,7 @@ export type Post = {
 };
 
 export type PostInput = {
+  cover: string | null;
   slug: string;
   title: string;
   excerpt: string;
@@ -35,13 +37,17 @@ export type PostInput = {
 // directly rather than have them hidden.
 export async function getPublishedPosts(limit?: number): Promise<Post[]> {
   try {
+    // Keep image payloads out of lists, including on installations predating the editor.
+    const columns = await query<{attname:string}>("SELECT attname FROM pg_attribute WHERE attrelid='posts'::regclass AND attname IN ('language','section','translation_group','revision') AND NOT attisdropped");
+    const list = "SELECT id, slug, title, excerpt, content, tags, published, created_at, updated_at" +
+      columns.rows.map(({attname}) => ", " + attname).join("") + " FROM posts WHERE published = true ORDER BY created_at DESC, id DESC";
     const result = limit
       ? await query<Post>(
-          "SELECT * FROM posts WHERE published = true ORDER BY created_at DESC LIMIT $1",
+          list + " LIMIT $1",
           [limit]
         )
       : await query<Post>(
-          "SELECT * FROM posts WHERE published = true ORDER BY created_at DESC"
+          list
         );
     return result.rows;
   } catch (error) {
@@ -75,6 +81,8 @@ export async function prepareEditor() {
       const sql = await readFile(path.join(process.cwd(), "db/migrations/0001_editor.sql"), "utf8");
       await query(sql);
     }
+    const cover = await query("SELECT 1 FROM pg_attribute WHERE attrelid='post_drafts'::regclass AND attname='cover' AND NOT attisdropped");
+    if (!cover.rowCount) await query(await readFile(path.join(process.cwd(), "db/migrations/0003_covers.sql"), "utf8"));
   })().catch((error) => {
     migration = undefined;
     throw error;
@@ -86,6 +94,7 @@ const editorialQuery = `
   SELECT p.id, p.slug, p.language, p.section, p.translation_group, p.revision,
          p.published, p.created_at, d.post_id IS NOT NULL AS has_draft,
          COALESCE(d.saved_at, p.updated_at) AS updated_at,
+         CASE WHEN d.post_id IS NULL THEN p.cover ELSE d.cover END AS cover,
          COALESCE(d.title, p.title) AS title,
          COALESCE(d.excerpt, p.excerpt) AS excerpt,
          COALESCE(d.content, p.content) AS content,
@@ -113,14 +122,14 @@ export async function linkedTranslationId(post: Post) {
 export async function createPost(data: PostInput & Pick<Post, "language" | "section">, sourceId?: number) {
   await prepareEditor();
   const result = await query<Post>(
-    `INSERT INTO posts (slug, title, excerpt, content, tags, language, section, translation_group)
+    `INSERT INTO posts (slug, title, excerpt, content, tags, language, section, translation_group, cover)
      SELECT $1, $2, $3, $4, $5,
        CASE WHEN src.language = 'en' THEN 'es' WHEN src.language = 'es' THEN 'en' ELSE $6 END,
-       COALESCE(src.section, $7), COALESCE(src.translation_group, gen_random_uuid())
+       COALESCE(src.section, $7), COALESCE(src.translation_group, gen_random_uuid()), $9
      FROM (SELECT $8::integer AS source) arg LEFT JOIN posts src ON src.id = arg.source
      WHERE arg.source IS NULL OR src.id IS NOT NULL
      RETURNING *`,
-    [data.slug, data.title, data.excerpt, data.content, data.tags, data.language, data.section, sourceId ?? null]
+    [data.slug, data.title, data.excerpt, data.content, data.tags, data.language, data.section, sourceId ?? null, data.cover]
   );
   return result.rows[0] ?? null;
 }
@@ -134,11 +143,11 @@ export async function updatePost(id: number, revision: number, data: PostInput) 
        UPDATE posts SET revision = revision + 1
        WHERE id = $1 AND revision = $2 RETURNING id
      )
-     INSERT INTO post_drafts (post_id, title, excerpt, content, tags)
-       SELECT id, $3, $4, $5, $6 FROM edited
+     INSERT INTO post_drafts (post_id, title, excerpt, content, tags, cover)
+       SELECT id, $3, $4, $5, $6, $7 FROM edited
      ON CONFLICT (post_id) DO UPDATE SET title = EXCLUDED.title, excerpt = EXCLUDED.excerpt,
-       content = EXCLUDED.content, tags = EXCLUDED.tags, saved_at = now()`,
-    [id, revision, data.title, data.excerpt, data.content, data.tags]
+       content = EXCLUDED.content, tags = EXCLUDED.tags, cover = EXCLUDED.cover, saved_at = now()`,
+    [id, revision, data.title, data.excerpt, data.content, data.tags, data.cover]
   );
   return result.rowCount === 1;
 }
@@ -159,7 +168,7 @@ export async function setPublished(id: number, revision: number, publish: boolea
   const result = await query(
     `WITH approved AS (
        UPDATE posts p SET title = d.title, excerpt = d.excerpt, content = d.content,
-         tags = d.tags, published = true, revision = p.revision + 1, updated_at = now()
+         tags = d.tags, cover = d.cover, published = true, revision = p.revision + 1, updated_at = now()
        FROM (${editorialQuery}) d
        WHERE p.id = $1 AND p.revision = $2 AND p.id = d.id
          AND (NOT p.published OR d.has_draft)

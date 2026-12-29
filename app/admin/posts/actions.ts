@@ -1,5 +1,6 @@
 "use server";
 
+import sharp from "sharp";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
@@ -16,7 +17,23 @@ export async function saveDraftAction(
   await requireAdmin();
   const value = (key: string) => String(form.get(key) ?? "").trim();
   const title = value("title");
+  let cover: string | null = null;
+  const image = value("cover");
+  if (image === "keep" && (id || sourceId)) {
+    const existing = await posts.getPostByIdForAdmin((id || sourceId)!);
+    cover = existing?.cover ?? null;
+  } else if (image) {
+    try {
+      if (image.length > 800000 || !/^data:image\/(jpeg|webp);base64,/.test(image)) throw Error();
+      const bytes = Buffer.from(image.split(",")[1], "base64");
+      const photo = sharp(bytes, {limitInputPixels: 1440 * 1440});
+      const format = (await photo.metadata()).format;
+      if (format !== "jpeg" && format !== "webp") throw Error();
+      cover = "data:image/webp;base64," + (await photo.webp({quality:84}).toBuffer()).toString("base64");
+    } catch { return "Revise la imagen de portada y vuelva a guardar."; }
+  }
   const data = {
+    cover,
     title,
     slug: slugify(value("slug") || title),
     excerpt: value("excerpt"),

@@ -63,3 +63,9 @@ Edits automatically create an encrypted browser copy. Wait for **Copia guardada 
 Reconnect and sign in with the same browser profile. Reopen **Nueva entrada**, the same translation in progress or **Editar** on the original post. Expand **Copia local** by date and title, compare the text and choose **Recuperar copia**. **Deshacer recuperación** returns to the previous text. Tabs have independent copies. A changed server revision is flagged before recovery. Use **Eliminar copia local** and confirm to discard an old copy.
 
 **Guardar borrador y revisar** saves to Podoi and clears the corresponding local copy after confirmation. Publishing still needs approval. Local copies do not sync across devices. Clearing site data, ending private browsing or rotating the session secret or configured Google identity can prevent recovery. If storage is blocked or full, keep your text and save to Podoi.
+
+## Portadas / Covers
+
+Elija Amanecer o Anochecer después de editar el título. Revise la tarjeta antes de publicar. La red social puede recortarla.
+
+Choose Sunrise or Nightfall after editing the title. Preview the card before publishing. Social platforms may crop it.

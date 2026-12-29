@@ -100,7 +100,7 @@ export default function PostEditor({ recoverySecret, scope, navigation, action, 
         <label>Título
           <input name="title" required value={title} onChange={e => setTitle(e.target.value)} />
         </label>
-        <CoverPicker cover={cover} setCover={setCover} initial={post?.cover ?? source?.cover} tutorial={section === "tutorial"} onBusy={setCoverBusy} />
+        <CoverPicker title={title} excerpt={excerpt} english={language==="en"} cover={cover} setCover={setCover} initial={post?.cover ?? source?.cover} tutorial={section === "tutorial"} onBusy={setCoverBusy} />
         <label>Dirección única por idioma
           <input name="slug" required readOnly={Boolean(post)} value={slug ?? slugify(title)}
             onChange={e => setSlug(e.target.value)} />

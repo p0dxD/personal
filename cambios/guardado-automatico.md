@@ -1,2 +1,3 @@
 - **Editor:** Recupere texto y portada desde una copia automática cifrada en el mismo navegador. Las pestañas tienen copias independientes y el guardado en Podoi conserva la revisión manual.
 - **Pruebas:** La base temporal usa la arquitectura del nodo de pruebas, ARM64 o x64.
+- **Editor:** El formato aplica la selección junto con el texto para no cambiar el cursor después de que continúe escribiendo.

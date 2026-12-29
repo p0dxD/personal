@@ -117,7 +117,15 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
       await field.fill("~~~");
       await tool("Código");
       await preview.locator("pre code").waitFor();
+      // A fresh selection must survive the next paint, even under load.
+      const selected = await field.evaluate(async area => {
+        area.select();
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return area.value.slice(area.selectionStart, area.selectionEnd);
+      });
+      assert.equal(selected, "~~~~\n~~~\n~~~~");
       await field.fill("Ejemplo");
+      assert.equal(await field.inputValue(), "Ejemplo");
       await field.selectText();
       await tool("Enlace");
       await page.getByLabel("Dirección HTTPS").fill("javascript:bad");

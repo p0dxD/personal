@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
 import styles from "@/app/admin/studio.module.css";
 
@@ -40,12 +40,16 @@ export default function WritingDesk({
     return { start, end, text: content.slice(start, end) };
   }
 
-  function focus(start: number, end: number) {
-    requestAnimationFrame(() => {
-      area.current?.focus();
-      area.current?.setSelectionRange(start, end);
-    });
-  }
+  // Apply the range as React commits the new value. Waiting for the next
+  // frame can replace a newer selection made by the author in the meantime.
+  const pendingRange = useRef<[number, number] | null>(null);
+  useLayoutEffect(() => {
+    const range = pendingRange.current;
+    if (!range) return;
+    pendingRange.current = null;
+    area.current?.focus();
+    area.current?.setSelectionRange(...range);
+  });
 
   function insert(
     range: Selection,
@@ -56,8 +60,8 @@ export default function WritingDesk({
     const after =
       content.slice(0, range.start) + replacement + content.slice(range.end);
     setLast({ before: content, after, range });
+    pendingRange.current = [range.start + offset, range.start + offset + length];
     onChange(after);
-    focus(range.start + offset, range.start + offset + length);
   }
 
   function inline(marker: string) {
@@ -207,8 +211,8 @@ export default function WritingDesk({
           disabled={!last || content !== last.after}
           onClick={() => {
             if (!last) return;
+            pendingRange.current = [last.range.start, last.range.end];
             onChange(last.before);
-            focus(last.range.start, last.range.end);
             setLast(undefined);
           }}
         >

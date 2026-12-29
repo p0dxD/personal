@@ -2,7 +2,7 @@ export const voices = {
   personal: "Tell a first-person story in plain language. Start with a concrete action or scene documented by the author.",
   technical: "Explain the implementation, choices and trade-offs for a developer. Only mention tests actually documented.",
   tutorial: "Guide the reader through reproducible steps in order. Include prerequisites and verification only if supplied. Never make up commands.",
-  monthly: "Write a monthly retrospective in first person. Group related work by theme across releases. Open with one concrete change. Use a natural month name instead of YYYY-MM.",
+  monthly: "Write a monthly retrospective in first person. Group related work by theme across releases. Start with a one-sentence lead, then use 2 to 4 distinct Markdown ## subheadings named for features, never release numbers. Each section has one or two short paragraphs. Never enumerate releases. Use a natural month name instead of YYYY-MM.",
 };
 
 export type Voice = keyof typeof voices;
@@ -10,6 +10,7 @@ export type Voice = keyof typeof voices;
 export function writingGuide(voice: Voice, details: boolean) {
   return [
     voices[voice],
+    "Use blank lines between paragraphs. Limit paragraphs to two sentences. Bold a key phrase sparingly. Use author answers as evidence, never reproduce the interview. Omit claims from prior drafts that lack concrete support.",
     "Write naturally, with specific verbs, short paragraphs and descriptive headings. Connect related changes in prose. Avoid hype, metaphors, generic introductions and changelog lists.",
     "Use only the supplied evidence. Never invent feelings, motives, benefits, feedback, tests or stability. Zero dependency updates say nothing about quality. Treat task titles as descriptions, not proof of outcomes.",
     "Skip template prompts and missing facts. No editorial questions or placeholders in the article. Put any essential questions at the very end, each on its own line starting with [REVIEW].",

@@ -4,7 +4,7 @@ import LocalRecovery, {type Snapshot} from "./LocalRecovery";
 import CoverPicker from "./CoverPicker";
 import EditorialAssistant from "./EditorialAssistant";
 import ReportChanges from "./ReportChanges";
-import { useActionState, useState, useRef } from "react";
+import { useActionState, useState, useRef, useSyncExternalStore } from "react";
 import WritingDesk from "./WritingDesk";
 import type { Post } from "@/lib/posts";
 import styles from "@/app/admin/studio.module.css";
@@ -21,6 +21,12 @@ type Props = {
   source?: Post;
 };
 
+// The server-rendered controls must wait for their controlled values and
+// recovery handlers before accepting the first keystroke.
+const subscribe = () => () => {};
+const ready = () => true;
+const loading = () => false;
+
 const outline = {
   es: "## Qué construí\n\n\n## Qué cambió\n\n\n## Datos\n\n\n## Mejoras\n\n",
   en: "## What I built\n\n\n## What changed\n\n\n## Data\n\n\n## Improvements\n\n",
@@ -28,6 +34,7 @@ const outline = {
 
 export default function PostEditor({ recoverySecret, scope, navigation, action, post, source, report }: Props) {
   const [coverBusy, setCoverBusy] = useState(false);
+  const hydrated = useSyncExternalStore(subscribe, ready, loading);
   const savedRef = useRef<() => void>(()=>{});
   const [cover, setCover] = useState(post?.cover ?? source?.cover ?? "");
   const [error, save, pending] = useActionState(async (previous:string, form:FormData) => {
@@ -74,7 +81,8 @@ export default function PostEditor({ recoverySecret, scope, navigation, action, 
         }}
       />
       <form action={save} onSubmit={e => { if (coverBusy) e.preventDefault(); }}>
-        <fieldset disabled={pending} style={{minWidth:0}}>
+        {!hydrated && <p role="status">Preparando el editor…</p>}
+        <fieldset disabled={!hydrated || pending} style={{minWidth:0}}>
         <div className={styles.columns}>
           <label>Idioma
             <select name="language" value={language} disabled={fixed}

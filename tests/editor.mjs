@@ -245,10 +245,12 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
     await open(path);
     await page.fill("[name=content]","Pestaña uno");
     await page.getByText(/Copia guardada en este navegador/).waitFor();
+    assert.equal(await page.inputValue("[name=content]"),"Pestaña uno");
     const other=await page.context().newPage();
     await other.goto(endpoint+path);
     await other.fill("[name=content]","Pestaña dos");
     await other.getByText(/Copia guardada en este navegador/).waitFor();
+    assert.equal(await other.inputValue("[name=content]"),"Pestaña dos");
     await other.close();
     await db.query("UPDATE posts SET revision=revision+1 WHERE id=$1",[id]);
     await press("Guardar borrador");

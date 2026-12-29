@@ -27,6 +27,7 @@ type Proposal = {
   fields?: Fields;
   body: string;
   warnings: string[];
+  omitted?: string[];
 };
 
 function Comparison({ before, after }: { before: string; after: string }) {
@@ -107,7 +108,7 @@ export default function EditorialAssistant({ content, language, fields, original
       if (!response.ok || result.error) setError(result.error || "No se obtuvo una propuesta. Su texto sigue en el editor.");
       else if (full && result.unparsed) setRecovery({text: result.unparsed, previous: content});
       else if (full && !result.fields) setError("La propuesta llegó incompleta. Su borrador se conserva.");
-      else setProposal({ previous: content, previousFields: fields, fields: result.fields ? { ...fields, ...result.fields } : undefined, body: result.proposal, warnings: result.warnings });
+      else setProposal({ previous: content, previousFields: fields, fields: result.fields ? { ...fields, ...result.fields } : undefined, body: result.proposal, warnings: result.warnings, omitted: result.omitted });
     } catch {
       setError("Se interrumpió la conexión. Su texto sigue en el editor.");
     } finally {
@@ -183,7 +184,7 @@ export default function EditorialAssistant({ content, language, fields, original
           </label>
           <button type="button" disabled={!recovery.text.trim()} onClick={() => {
             const checked = reviewEvidence(material, recovery.text.trim(), language);
-            setProposal({previous: recovery.previous, previousFields: fields, body: checked.proposal, warnings: checked.warnings});
+            setProposal({previous: recovery.previous, previousFields: fields, body: checked.proposal, warnings: checked.warnings, omitted: checked.omitted});
             setRecovery(undefined);
           }}>Comparar sin volver a enviar</button>{" "}
           <button type="button" onClick={() => setRecovery(undefined)}>Descartar respuesta</button>
@@ -197,6 +198,10 @@ export default function EditorialAssistant({ content, language, fields, original
             <ReactMarkdown components={{img: ({alt}) => <span>{alt}</span>, a: ({children}) => <span>{children}</span>}}>{proposal.body}</ReactMarkdown>
           </section>
           <p>Las líneas tachadas salen del borrador y las subrayadas se agregan. Verifique las cifras y fuentes contra el material enviado.</p>
+          {!!proposal.omitted?.length && <p role="status" className={styles.omitted}>
+            Cifras que no se incluyeron en la propuesta: {proposal.omitted.join(", ")}.
+            Si las omitió a propósito, puede continuar.
+          </p>}
           {proposal.warnings.map(warning => <p role="alert" key={warning}>{warning}</p>)}
           {proposal.fields && <Comparison before={describe(proposal.previousFields)} after={describe(proposal.fields)} />}
           <Comparison before={proposal.previous} after={proposal.body} />

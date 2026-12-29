@@ -5,9 +5,10 @@ const figures = (value: string) => new Set(
   value.replace(links, "").match(/\d+(?:[.,]\d+)*%?/g) ?? []
 );
 
-export function reviewEvidence(source: string, proposal: string, language: "es" | "en") {
+export function reviewEvidence(source: string, proposal: string, language: "es" | "en", metadata = "") {
   const references = new Set(source.match(links) ?? []);
-  const returned = new Set(proposal.match(links) ?? []);
+  const complete = metadata + "\n" + proposal;
+  const returned = new Set(complete.match(links) ?? []);
   const missing = [...references].filter(url => !returned.has(url));
   const warnings: string[] = [];
   if (missing.length) {
@@ -19,10 +20,9 @@ export function reviewEvidence(source: string, proposal: string, language: "es" 
     warnings.push("La propuesta agrega enlaces. Verifique los destinos antes de usarlos.");
   }
   const before = figures(source);
-  const after = figures(proposal);
+  const after = figures(complete);
   const omitted = [...before].filter(value => !after.has(value));
   const added = [...after].filter(value => !before.has(value));
-  if (omitted.length) warnings.push("Cifras ausentes en la propuesta: " + omitted.join(", "));
   if (added.length) warnings.push("Cifras sin respaldo en el material: " + added.join(", "));
-  return { proposal, warnings };
+  return { proposal, warnings, omitted };
 }

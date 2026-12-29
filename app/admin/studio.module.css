@@ -71,3 +71,5 @@
 .studio .readingPreview h2 { font-size: 1.4rem; margin-top: 1.75em; border-left: 4px solid #087061; padding-left: .65em }
 .studio .readingPreview .intro { color: #675369; border-bottom: 1px solid #211b4033; padding-bottom: 1rem }
 .readingPreview :is(ul,ol) { list-style: revert; padding-left: 1.35rem }
+
+.studio .omitted { background: #effbf7; color: #20554e; padding: .75rem 1rem; border-radius: 12px; font-size: .95rem }

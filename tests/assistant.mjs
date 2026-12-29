@@ -36,6 +36,7 @@ test("Optional editorial assistance", async t => {
     if (call.messages[0].content.includes("TITLE:")) {
       const material = call.messages[1].content;
       if (material.includes("Respuesta del autor: Fallo")) return res.writeHead(500).end();
+      if (material === "Informe 2026 con 15 cambios y 3 temas") return res.end(JSON.stringify({message:{content:"TITLE: Mi año 2026\nEXCERPT: 15 cambios\nTAGS: 3 temas\nBODY:\nMejoré el editor."}}));
       if (material.startsWith("Resumen de prueba")) return res.end(JSON.stringify({message:{content:"TITLE: Mi mes\nEXCERPT: Cambios\nTAGS: Podoi\nBODY:\nMejoré el editor.\n- [por confirmar] ¿Qué impacto tuvo?\n[REVIEW] ¿Cómo lo comprobó?"}}));
       if (material === "Unavailable") return res.writeHead(500).end("private provider detail");
       if (material === "Truncated") return res.end(JSON.stringify({done_reason:"length", message:{content:"BODY: Cut"}}));
@@ -122,7 +123,8 @@ test("Optional editorial assistance", async t => {
     assert.doesNotMatch(JSON.stringify(calls), /Private/);
     assert.equal(await content.inputValue(), current);
     assert.equal(await consent.isChecked(), false);
-    await page.getByText(/Cifras ausentes.*42/).waitFor();
+    await page.getByRole("status").filter({ hasText: /Cifras que no se incluyeron.*42/ }).waitFor();
+    assert.equal(await page.getByRole("alert").filter({hasText:/42/}).count(),0);
     await page.getByText(/Cifras sin respaldo.*54/).waitFor();
     await page.locator("ins").filter({ hasText: "https://example.com/data" }).waitFor();
     await page.locator("del").filter({ hasText: current }).waitFor();
@@ -259,6 +261,12 @@ test("Optional editorial assistance", async t => {
     await page.getByText("Revise los cambios").waitFor();
     assert.match(calls.at(-1).messages[1].content,/Menú/);
     assert.doesNotMatch(calls.at(-1).messages[1].content,/Versión 29|Pedidos: 15/);
+    await material.fill("Informe 2026 con 15 cambios y 3 temas");
+    await consent.check();
+    await send.click();
+    await page.getByText("Revise los cambios").waitFor();
+    await page.getByRole("region",{name:"Vista de lectura"}).getByText("Mi año 2026").waitFor();
+    assert.equal(await page.getByText(/Cifras (ausentes|que no se incluyeron|sin respaldo)/).count(),0);
     await material.fill("Incomplete");
     assert.ok(await send.isDisabled());
     await consent.check();

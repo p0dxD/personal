@@ -6,6 +6,14 @@ Sign in at `/admin`. In **Nueva entrada**, choose the language and section. A bu
 
 Use **Crear versión en inglés** or **Crear versión en español** to link a translation. Each language has a separate address, draft and approval. Editing a published entry leaves the last approved text public. A stale tab cannot publish a newer revision. Copy unsaved changes before reloading a stale form. **Retirar del sitio** removes just that language from public view and preserves its draft. Permanent deletion is available only when it is offline.
 
+## Revision history
+
+In **Publicaciones**, open **Historial** for the desired language. Pick a revision by UTC date and title. Check its cover, text, tags and excerpt, then expand the current text to compare. Confirm and choose **Restaurar como borrador**. The replaced revision stays in history. Public content and translations remain unchanged until separately approved. If another tab changed the post, review the current revision before trying again.
+
+History starts with server changes after this update. Previously lost edits cannot be reconstructed. If both a public post and a separate draft already exist, the prior publication becomes the initial reference. Browser recovery copies remain separate. Permanently deleting a post also deletes its history for that language.
+
+The editor runs `db/migrations/0004_history.sql` after the covers migration. If the application cannot create tables, run it as the schema owner. Include the table in backups.
+
 ## Database and upgrades
 
 Use PostgreSQL 13 or later. Initialize a new database with `db/schema.sql`. Existing databases retain their addresses and are classified as English build notes. The first authorized editor request runs `db/migrations/0001_editor.sql` once under a transaction advisory lock. If the web role cannot alter the schema, run this file with the schema owner before deployment and grant the web role read and write privileges on `post_drafts`. The old site can continue reading the original posts table. Only use the new editor for changes once the rollout finishes. Keep both tables on rollback. The site needs its own database and existing admin session settings. No Rendimiento connection is required for editing.

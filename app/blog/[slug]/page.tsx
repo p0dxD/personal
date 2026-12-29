@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/public-origin";
 import Image from "next/image";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
@@ -35,9 +36,28 @@ export async function generateMetadata({
   const { slug } = await params;
   const post = await getPublishedPostBySlug(slug);
   if (!post) return {};
+  const title = post.title + " — Jose R.";
+  const description = post.excerpt.trim() || toString(unified().use(remarkParse).parse(post.content))
+    .replace(/\s+/g, " ").trim().slice(0,160);
+  const origin = publicOrigin();
+  if (!origin) return {title, description};
+  const canonical = origin + entryUrl(post);
+  const related = post.translation_group
+    ? (await getPublishedPosts()).filter(p => p.translation_group === post.translation_group)
+    : [post];
+  const languages = Object.fromEntries(related.map(p => [p.language ?? "en", origin + entryUrl(p)]));
+  const image = origin + "/blog/" + encodeURIComponent(slug) + "/portada?v=" + new Date(post.updated_at).getTime();
   return {
-    title: `${post.title} — Jose R.`,
-    description: post.excerpt,
+    title, description,
+    alternates: {canonical, languages},
+    openGraph: {
+      type:"article", siteName:"Podoi", title:post.title, description, url:canonical,
+      locale:post.language==="es"?"es_MX":"en_US",
+      publishedTime:new Date(post.created_at).toISOString(),
+      modifiedTime:new Date(post.updated_at).toISOString(),
+      tags:post.tags, images:[{url:image,width:1200,height:630,alt:post.title}],
+    },
+    twitter:{card:"summary_large_image",title:post.title,description,images:[image]},
   };
 }
 

@@ -73,3 +73,15 @@
 .readingPreview :is(ul,ol) { list-style: revert; padding-left: 1.35rem }
 
 .studio .omitted { background: #effbf7; color: #20554e; padding: .75rem 1rem; border-radius: 12px; font-size: .95rem }
+
+.desk { margin:1.5rem 0 }
+.tools { display:flex; flex-wrap:wrap; gap:.4rem; padding:.6rem; background:#fff; border:1.5px solid; border-radius:16px }
+.studio .tools button { background:#dcf4e9; padding:.45rem .7rem; min-height:42px }
+.studio .tools button:nth-child(n+6) { background:#ffebbd }
+.studio .tools button:last-child { background:#fff; margin-left:auto }
+.studio .desk .preview { max-height:65vh; line-height:1.65; min-height:8rem }
+.desk .preview img { max-width:100%; height:auto }
+.desk .preview :global(.story-tip) { background:#dcf4e9; padding:.5rem 1rem; border-radius:12px }
+.desk .preview :is(ul,ol) { padding-left:1.6rem }
+.linkBox { width:min(92vw,28rem); margin:auto; padding:1.25rem; border:2px solid #211b40; border-radius:18px; background:#fff8eb; color:#211b40 }
+.linkBox::backdrop { background:#211b4080 }

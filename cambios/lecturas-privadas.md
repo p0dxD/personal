@@ -1,0 +1,1 @@
+- **Estadísticas:** El panel privado muestra los diez artículos con más aperturas acumuladas, sin identificadores de visitante.

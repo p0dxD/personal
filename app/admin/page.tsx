@@ -1,3 +1,4 @@
+import {topArticles} from "@/lib/read-counts";
 import StudioNav from "@/components/admin/StudioNav";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
@@ -13,6 +14,7 @@ export default async function AdminDashboardPage({
 }: { searchParams: Promise<{ conflict?: string }> }) {
   await requireAdmin();
   const posts = await getAllPostsForAdmin();
+  const ranking=await topArticles();
   const { conflict } = await searchParams;
   const groups = new Map(posts.map(post => [post.translation_group + post.language, post]));
   return (
@@ -20,6 +22,15 @@ export default async function AdminDashboardPage({
       <StudioNav current="posts" />
       <small>Podoi · Área privada</small>
       <h1>Publicaciones</h1>
+      <details>
+        <summary>Artículos más abiertos · Most opened articles</summary>
+        <p>Aperturas acumuladas desde la instalación. Incluyen recargas y pueden incluir robots. No se identifican personas.</p>
+        {!ranking ? <p>Estadísticas no disponibles. Vuelva a cargar la página.</p> :
+          !ranking.length ? <p>Aún no hay aperturas.</p> :
+          <ol>{ranking.map(row=><li key={row.id}>
+            <Link href={`/admin/posts/${row.id}/review`}>{row.title} · {row.language.toUpperCase()}</Link> — {row.opens}
+          </li>)}</ol>}
+      </details>
       {conflict && <p role="alert">La entrada cambió en otra sesión. Revise la versión actual antes de continuar.</p>}
       <p>Cada idioma tiene su propia revisión. Guardar un borrador conserva la versión que sus lectores ya pueden ver.</p>
       {posts.length === 0 && <article>Escriba su primera nota o tutorial con «Nueva entrada».</article>}

@@ -1,3 +1,6 @@
+import {after} from "next/server";
+import {headers} from "next/headers";
+import {recordOpen} from "@/lib/read-counts";
 import { publicOrigin } from "@/lib/public-origin";
 import Image from "next/image";
 import { unified } from "unified";
@@ -68,6 +71,12 @@ export default async function BlogPostPage({
   const { slug } = await params;
   const post: Entry | null = await getPublishedPostBySlug(slug);
   if (!post) notFound();
+  const requestHeaders=await headers();
+  if(!requestHeaders.has("next-router-prefetch") && !requestHeaders.has("next-router-segment-prefetch")
+    && !/prefetch/i.test([requestHeaders.get("purpose"),requestHeaders.get("sec-purpose")].join(" "))
+    && requestHeaders.get("dnt")!=="1" && requestHeaders.get("sec-gpc")!=="1") {
+    after(()=>recordOpen(post.id));
+  }
   const minutes = Math.max(1, Math.ceil(post.content.trim().split(/\s+/).length / 220));
   const lang = (await searchParams).lang;
   const es = lang ? lang === "es" : post.language === "es";

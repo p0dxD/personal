@@ -83,6 +83,8 @@ export async function prepareEditor() {
     }
     const cover = await query("SELECT 1 FROM pg_attribute WHERE attrelid='post_drafts'::regclass AND attname='cover' AND NOT attisdropped");
     if (!cover.rowCount) await query(await readFile(path.join(process.cwd(), "db/migrations/0003_covers.sql"), "utf8"));
+    const history = await query("SELECT to_regclass('post_history') AS ready");
+    if (!history.rows[0].ready) await query(await readFile(path.join(process.cwd(), "db/migrations/0004_history.sql"), "utf8"));
   })().catch((error) => {
     migration = undefined;
     throw error;
@@ -134,6 +136,31 @@ export async function createPost(data: PostInput & Pick<Post, "language" | "sect
   return result.rows[0] ?? null;
 }
 
+// The update and this CTE share a PostgreSQL snapshot. A stale revision
+// returns no id, so it cannot add history or overwrite another draft.
+function archive(changed: "edited" | "approved" | "withdrawn") {
+  return `archived AS (
+    INSERT INTO post_history (post_id, revision, title, excerpt, content, tags, cover, was_public, saved_at)
+    SELECT old.id, old.revision, old.title, old.excerpt, old.content, old.tags, old.cover,
+           old.published AND NOT old.has_draft, old.updated_at
+    FROM (${editorialQuery}) old JOIN ${changed} changed ON changed.id = old.id
+  )`;
+}
+
+export type PastRevision = Pick<Post, "title" | "excerpt" | "content" | "tags" | "revision" | "cover"> &
+  { was_public: boolean; saved_at: string };
+
+export async function historyList(id: number) {
+  await prepareEditor();
+  return (await query<Pick<PastRevision,"revision"|"saved_at"|"title"|"was_public">>(
+    "SELECT revision,saved_at,title,was_public FROM post_history WHERE post_id=$1 ORDER BY revision DESC",[id])).rows;
+}
+
+export async function pastRevision(id: number, revision: number) {
+  await prepareEditor();
+  return (await query<PastRevision>("SELECT * FROM post_history WHERE post_id=$1 AND revision=$2",[id,revision])).rows[0];
+}
+
 // Lock the revision in the same statement as the draft write. Saving a draft
 // leaves the last approved snapshot and its permanent address intact.
 export async function updatePost(id: number, revision: number, data: PostInput) {
@@ -142,7 +169,7 @@ export async function updatePost(id: number, revision: number, data: PostInput) 
     `WITH edited AS (
        UPDATE posts SET revision = revision + 1
        WHERE id = $1 AND revision = $2 RETURNING id
-     )
+     ), ${archive("edited")}
      INSERT INTO post_drafts (post_id, title, excerpt, content, tags, cover)
        SELECT id, $3, $4, $5, $6, $7 FROM edited
      ON CONFLICT (post_id) DO UPDATE SET title = EXCLUDED.title, excerpt = EXCLUDED.excerpt,
@@ -162,7 +189,9 @@ export async function setPublished(id: number, revision: number, publish: boolea
   await prepareEditor();
   if (!publish) {
     return (await query(
-      "UPDATE posts SET published = false, revision = revision + 1 WHERE id = $1 AND revision = $2 AND published",
+      `WITH withdrawn AS (
+        UPDATE posts SET published = false, revision = revision + 1 WHERE id = $1 AND revision = $2 AND published RETURNING id
+      ), ${archive("withdrawn")} SELECT id FROM withdrawn`,
       [id, revision])).rowCount === 1;
   }
   const result = await query(
@@ -174,7 +203,7 @@ export async function setPublished(id: number, revision: number, publish: boolea
          AND (NOT p.published OR d.has_draft)
          AND trim(d.title) <> '' AND trim(d.content) <> ''
        RETURNING p.id
-     ), cleared AS (
+     ), ${archive("approved")}, cleared AS (
        DELETE FROM post_drafts WHERE post_id IN (SELECT id FROM approved)
      ) SELECT id FROM approved`, [id, revision]
   );

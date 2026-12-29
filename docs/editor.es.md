@@ -6,6 +6,14 @@ Inicie sesión en `/admin`. En **Nueva entrada**, elija el idioma y la sección.
 
 Use **Crear versión en inglés** o **Crear versión en español** para asociar la traducción. Cada idioma tiene su propia dirección, borrador y aprobación. Si edita una entrada publicada, sus lectores seguirán viendo la versión aprobada. Una pestaña desactualizada no puede aprobar una revisión posterior. Copie sus cambios antes de volver a cargar el formulario si recibe ese aviso. **Retirar del sitio** oculta solo ese idioma y conserva el borrador. Solo se pueden eliminar entradas retiradas o sin publicar.
 
+## Historial de revisiones {#revision-history}
+
+Abra **Publicaciones → Historial** en el idioma deseado. Elija una revisión por fecha UTC y título. Revise la portada, el texto, las etiquetas y el resumen. Puede desplegar el texto actual para comparar. Marque la confirmación y pulse **Restaurar como borrador**. Se conserva la revisión que acaba de reemplazar. La publicación visible y la traducción se mantienen hasta que apruebe cambios en cada idioma. Si otra pestaña modificó la entrada, revise la versión actual antes de repetir la operación.
+
+El historial incluye los cambios guardados en el servidor a partir de esta actualización. No recupera textos perdidos antes de instalarla. Si ya existían una publicación y un borrador distintos, se conserva la publicación previa como referencia inicial. Las copias automáticas del navegador se recuperan por separado. Eliminar definitivamente la entrada borra también su historial en ese idioma.
+
+El editor aplica `db/migrations/0004_history.sql` después de la migración de portadas. Si la cuenta no puede crear tablas, aplíquela con la cuenta propietaria. Incluya la tabla en las copias de seguridad.
+
 ## Base de datos y actualizaciones {#database-and-upgrades}
 
 Use PostgreSQL 13 o posterior. Inicie una base nueva con `db/schema.sql`. Las entradas previas conservan su dirección y se clasifican como notas de bitácora en inglés. La primera solicitud autorizada del editor aplica `db/migrations/0001_editor.sql` con un bloqueo por transacción. Si la cuenta del sitio no puede modificar el esquema, ejecute el archivo como propietario antes de desplegar y permita que la cuenta del sitio lea y escriba en `post_drafts`. El sitio anterior puede seguir leyendo las entradas. Realice los cambios en el editor nuevo cuando termine la actualización. Si regresa a una versión anterior, conserve ambas tablas. El editor usa la base de Podoi y la configuración de acceso existente. Funciona sin conexión a Rendimiento.

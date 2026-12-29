@@ -139,6 +139,43 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
     assert.equal((await db.query("SELECT count(*) FROM posts")).rows[0].count,"1");
   });
 
+  await t.test("Private history restores a draft without replacing the public snapshot", async () => {
+    const {rows:[{id}]}=await db.query("INSERT INTO posts (slug,title,content,published,language) VALUES ('history','Bitácora privada','Versión aprobada',true,'es') RETURNING id");
+    const base="/admin/posts/"+id;
+    await open(base+"/history");
+    await page.getByText(/Aún no hay revisiones/).waitFor();
+    assert.equal((await fetch(endpoint+base+"/history",{redirect:"manual"})).status,307);
+    for(const text of ["Primer texto privado","Segundo texto privado"]){
+      await open(base+"/edit");
+      await page.fill("[name=content]",text);
+      await save();
+    }
+    await page.getByRole("link",{name:"Historial"}).click();
+    await page.locator("article").getByText("Primer texto privado").waitFor();
+    const links=page.getByRole("navigation",{name:"Revisiones anteriores"});
+    assert.equal(await links.getByRole("link").count(),2);
+    await links.getByText(/Revisión 1 · Publicada/).click();
+    await page.locator("article").getByText("Versión aprobada").waitFor();
+    await links.getByText(/Revisión 2 · Borrador/).click();
+    await page.locator("article").getByText("Primer texto privado").waitFor();
+    await page.check("[name=confirm]");
+    await press("Restaurar como borrador");
+    await page.waitForURL("**/review");
+    await page.locator("article").getByText("Primer texto privado").waitFor();
+    const visible=await (await publicPost("history")).text();
+    assert.match(visible,/Versión aprobada/);
+    assert.doesNotMatch(visible,/texto privado/);
+    await open(base+"/history");
+    await page.locator("article").getByText("Segundo texto privado").waitFor();
+    await db.query("UPDATE posts SET revision=revision+1 WHERE id=$1",[id]);
+    await page.check("[name=confirm]");
+    await press("Restaurar como borrador");
+    await page.getByText(/La entrada cambió en otra pestaña/).waitFor();
+    assert.equal((await db.query("SELECT content FROM post_drafts WHERE post_id=$1",[id])).rows[0].content,"Primer texto privado");
+    await db.query("DELETE FROM posts WHERE id=$1",[id]);
+    assert.equal((await db.query("SELECT count(*) FROM post_history WHERE post_id=$1",[id])).rows[0].count,"0");
+  });
+
   await testImport(t, { page, db, open, press, save, publicPost });
 
   await t.test("[encargo 204.1] Save and reopen a Spanish tutorial offline", async () => {

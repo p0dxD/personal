@@ -35,6 +35,7 @@ export default async function AdminDashboardPage({
             <p>Revisión {post.revision} · {new Date(post.updated_at).toLocaleDateString("es-MX")}</p>
             <nav>
               <Link className={styles.primary} href={`/admin/posts/${post.id}/edit`}>Editar</Link>
+              <Link href={`/admin/posts/${post.id}/history`}>Historial</Link>
               <Link href={`/admin/posts/${post.id}/review`}>Revisar</Link>
               <Link href={translation ? `/admin/posts/${translation.id}/edit` : `/admin/posts/new?from=${post.id}`}>
                 {translation ? "Editar" : "Crear"} {alternate === "en" ? "versión en inglés" : "versión en español"}

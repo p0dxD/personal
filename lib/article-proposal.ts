@@ -83,9 +83,8 @@ export function parseArticle(raw: string, source: string, language: "es" | "en")
   const body = data.body.trim().replace(/^#[ \t]+([^\n]+)(?:\n|$)/, (heading, value) =>
     value.trim() === title ? "" : heading).trim();
   if (!body) throw Error("Empty article");
-  const checked = reviewEvidence(source, body, language);
-  const all = reviewEvidence(source, [title, excerpt, tags, body].join("\n"), language);
-  const warnings = [...new Set([...checked.warnings, ...all.warnings])];
+  const checked = reviewEvidence(source, body, language, [title, excerpt, tags].join("\n"));
+  const warnings = checked.warnings;
   const missing = [!title && "título", !excerpt && "resumen", !tags && "etiquetas"].filter(Boolean);
   if (missing.length) warnings.push("Faltan estos datos: " + missing.join(", ") +
     ". Se conservarán los valores actuales. Revise esos campos antes de guardar.");

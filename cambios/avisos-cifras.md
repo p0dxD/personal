@@ -1,0 +1,1 @@
+- **Asistente:** Una cifra en el título, el resumen o las etiquetas ya cuenta para el artículo completo. Las omisiones aparecen como nota y las cifras nuevas mantienen su aviso.

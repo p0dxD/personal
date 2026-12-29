@@ -6,10 +6,16 @@ npm run lint
 npm run build
 
 # Keep test dependencies outside the standalone production bundle.
+arch=$(node -p 'process.arch')
+case "$arch" in
+  x64|arm64) ;;
+  *) echo "Unsupported PostgreSQL test architecture: $arch" >&2; exit 1 ;;
+esac
+pg_package="@embedded-postgres/linux-$arch"
 tmp=$(mktemp -d)
-npm install --prefix "$tmp" --no-audit --no-fund playwright@1.56.1 @embedded-postgres/linux-x64@19.0.0-beta.20
+npm install --prefix "$tmp" --no-audit --no-fund playwright@1.56.1 "$pg_package@19.0.0-beta.20"
 export NODE_PATH="$tmp/node_modules"
-bin="$NODE_PATH/@embedded-postgres/linux-x64/native/bin"
+bin="$NODE_PATH/$pg_package/native/bin"
 db=$(mktemp -d)
 pg_run() {
   if [ "$(id -u)" = 0 ]; then

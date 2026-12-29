@@ -31,7 +31,7 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
   const password = randomUUID();
   const server = spawn(process.execPath, [".next/standalone/server.js"], {
     env: { ...process.env, HOSTNAME: "127.0.0.1", PORT: "35204", DATABASE_URL: url.href,
-      ADMIN_PASSWORD: password, SESSION_SECRET: randomUUID(), RENDIMIENTO_STATS_URL: "http://127.0.0.1:1" },
+      PODOI_ORIGIN:"https://example.com", ADMIN_PASSWORD: password, SESSION_SECRET: randomUUID(), RENDIMIENTO_STATS_URL: "http://127.0.0.1:1" },
     stdio: "inherit",
   });
   t.after(() => server.kill());
@@ -190,6 +190,18 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
     await page.getByText("Usar ilustración de la sección").waitFor();
     await save();
     const visible = await (await publicPost("guia-local")).text();
+    assert.match(visible,/property="og:title" content="Guía local"/);
+    assert.match(visible,/name="twitter:card" content="summary_large_image"/);
+    assert.match(visible,/https:\/\/example.com\/blog\/guia-local\/portada\?v=/);
+    assert.doesNotMatch(visible,/<link[^>]+hreflang="en"/i);
+    const map=await (await fetch(endpoint+"/sitemap.xml")).text();
+    assert.match(map,/guia-local/);
+    assert.doesNotMatch(map,/local-guide|\/admin/);
+    const share=slug=>fetch(endpoint+"/blog/"+slug+"/portada");
+    assert.equal((await share("local-guide")).status,404);
+    const before=await share("guia-local");
+    assert.equal(before.headers.get("content-type"),"image/jpeg");
+    const firstImage=Buffer.from(await before.arrayBuffer());
     assert.match(visible, /Texto secreto de prueba/);
     assert.doesNotMatch(visible, /Revisión privada/);
     assert.match(visible, /tutorial\.webp/);
@@ -201,9 +213,11 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
     assert.match(await (await publicPost("guia-local")).text(), /Revisión privada/);
     assert.match(await (await publicPost("guia-local")).text(),/data:image\/webp;base64/);
     assert.equal((await publicPost("local-guide")).status, 404);
+    assert.ok(!firstImage.equals(Buffer.from(await (await share("guia-local")).arrayBuffer())));
     await page.locator("article").filter({hasText:"Guía local"}).getByText("Retirar del sitio").click();
     await page.locator("article").filter({hasText:"Guía local"}).getByText("Eliminar").waitFor();
     assert.equal((await publicPost("guia-local")).status, 404);
+    assert.equal((await share("guia-local")).status,404);
     await page.locator("article").filter({hasText:"Local guide"}).getByText("Editar",{exact:true}).click();
     assert.equal(await page.inputValue("textarea"), "English draft");
   });

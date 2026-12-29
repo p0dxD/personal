@@ -29,3 +29,11 @@ Guarde el borrador y revise la portada antes de aprobar. La imagen nueva permane
 Use dos o más subtítulos de nivel dos (`##`) para generar el índice. En celular, toque **En este artículo**. Para destacar un consejo escriba `> **Consejo:** Revise el borrador.` en una línea aparte. También se admite **Nota**. Los enlaces anterior y siguiente solo incluyen artículos publicados de la misma sección e idioma.
 
 La primera visita autorizada aplica `db/migrations/0003_covers.sql` después de la migración del editor. Si la cuenta no tiene permisos para modificar tablas, aplíquela con la cuenta propietaria. Incluya la base de datos en sus respaldos para conservar las imágenes.
+
+## Formato y vista previa
+
+En **Redacción**, seleccione una frase para aplicar **Negrita** o **Cursiva**. **Subtítulo**, **Lista**, **Pasos**, **Consejo** y **Código** actúan sobre las líneas seleccionadas o la línea del cursor. Si la línea está vacía, escriba sobre el texto de ejemplo. **Deshacer formato** revierte la última aplicación de formato mientras no cambie el texto.
+
+**Enlace** e **Imagen** piden una dirección HTTPS y una descripción. Para imágenes dentro del artículo, utilice una dirección pública de confianza. La vista previa solicita la imagen a ese sitio. Para cargar una portada desde su dispositivo, use **Subir portada**.
+
+Puede usar Ctrl o ⌘ con B, I o K para negrita, cursiva o enlace. **Ampliar vista previa** muestra la lectura a todo el ancho. Los cambios se ven en Markdown y se guardan únicamente al pulsar **Guardar borrador y revisar**.

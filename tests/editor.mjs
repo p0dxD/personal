@@ -90,6 +90,55 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
     await open("/admin");
   });
 
+  await t.test("Format a selection, check preview, undo and validate links", async () => {
+    await open("/admin/posts/new");
+    const field = page.locator("[name=content]");
+    const preview = page.getByRole("region", {name:"Vista previa del artículo"});
+    const tool = name => page.getByRole("button", {name, exact:true}).click();
+    for (const width of [360,1280]) {
+      await page.setViewportSize({width,height:850});
+      await field.fill("Mi texto");
+      await field.selectText();
+      await tool("Negrita");
+      assert.equal(await field.inputValue(),"**Mi texto**");
+      await preview.locator("strong").waitFor();
+      await tool("Deshacer formato");
+      assert.equal(await field.inputValue(),"Mi texto");
+      await tool("Subtítulo");
+      await preview.getByRole("heading",{name:"Mi texto"}).waitFor();
+      await field.fill("Primero\nSegundo");
+      await field.selectText();
+      await tool("Pasos");
+      assert.equal(await preview.locator("ol li").count(),2);
+      await field.fill("Una idea");
+      await tool("Consejo");
+      await preview.locator(".story-tip").waitFor();
+      await field.fill("~~~");
+      await tool("Código");
+      await preview.locator("pre code").waitFor();
+      await field.fill("Ejemplo");
+      await field.selectText();
+      await tool("Enlace");
+      await page.getByLabel("Dirección HTTPS").fill("javascript:bad");
+      await tool("Insertar");
+      await page.getByText(/Escriba una dirección completa/).waitFor();
+      assert.equal(await field.inputValue(),"Ejemplo");
+      await page.getByLabel("Dirección HTTPS").fill("https://example.com/post");
+      await tool("Insertar");
+      await preview.locator('a[href="https://example.com/post"]').waitFor();
+      await tool("Imagen");
+      await page.getByLabel("Descripción de la imagen").fill("Portada");
+      await page.getByLabel("Dirección HTTPS").fill("https://example.com/cover.png");
+      await tool("Insertar");
+      await preview.locator('img[alt="Portada"]').waitFor({state:"attached"});
+      await tool("Ampliar vista previa");
+      assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+      await tool("Volver a vista dividida");
+    }
+    await page.setViewportSize({width:390,height:850});
+    assert.equal((await db.query("SELECT count(*) FROM posts")).rows[0].count,"1");
+  });
+
   await testImport(t, { page, db, open, press, save, publicPost });
 
   await t.test("[encargo 204.1] Save and reopen a Spanish tutorial offline", async () => {

@@ -1,0 +1,1 @@
+- **Editor:** Dé formato a una selección, inserte enlaces e imágenes por dirección HTTPS, deshaga el último formato y amplíe la vista previa antes de guardar.

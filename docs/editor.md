@@ -39,3 +39,11 @@ Save and review the draft before approving. A replacement remains private until 
 Add two or more level-two headings (`##`) for an automatic table of contents. On mobile, expand **In this article**. Put `> **Tip:** Review your draft.` on a separate line to highlight a tip. **Note** works too. Previous and next links include only published articles from the same section and language.
 
 The first authenticated visit applies `db/migrations/0003_covers.sql` after the editor migration. If the application cannot alter tables, run it as the schema owner. Back up the database to preserve uploaded images.
+
+## Formatting and preview
+
+Under **Redacción**, select a phrase for **Negrita** (bold) or **Cursiva** (italic). Subheadings, lists, numbered steps, tips and code blocks apply to selected lines or the current line. Replace the selected example on a blank line. **Deshacer formato** undoes the last formatting action until the text changes.
+
+**Enlace** and **Imagen** require an HTTPS address and a description. Use trusted public image URLs for inline images. Previewing loads them from that site. Use **Subir portada** to upload a cover from your device.
+
+Use Ctrl or ⌘ with B, I or K for bold, italic or a link. **Ampliar vista previa** shows the full-width preview. Formatting remains visible as Markdown. Only **Guardar borrador y revisar** saves a draft.

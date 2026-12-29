@@ -4,7 +4,7 @@ import CoverPicker from "./CoverPicker";
 import EditorialAssistant from "./EditorialAssistant";
 import ReportChanges from "./ReportChanges";
 import { useActionState, useState } from "react";
-import MarkdownRenderer from "@/components/MarkdownRenderer";
+import WritingDesk from "./WritingDesk";
 import type { Post } from "@/lib/posts";
 import styles from "@/app/admin/studio.module.css";
 import { slugify } from "./slug";
@@ -83,18 +83,7 @@ export default function PostEditor({ navigation, action, post, source, report }:
         <label>Etiquetas separadas por comas
           <input name="tags" value={tags} onChange={e => setTags(e.target.value)} />
         </label>
-        <div className={styles.columns}>
-          <label>Contenido en Markdown
-            <textarea name="content" required value={content} rows={17} lang={language}
-              onChange={e => setText(e.target.value)} />
-          </label>
-          <div><b>Vista previa · {language.toUpperCase()}</b>
-            <div className={styles.preview} lang={language}>
-              <h2>{title}</h2><p>{excerpt}</p>
-              <MarkdownRenderer content={content} />
-            </div>
-          </div>
-        </div>
+        <WritingDesk content={content} language={language} title={title} excerpt={excerpt} onChange={setText} />
         <EditorialAssistant key={language + section} content={content} language={language}
           fields={{title, excerpt, tags}} original={source} onApply={(body, fields) => {
             setText(body);

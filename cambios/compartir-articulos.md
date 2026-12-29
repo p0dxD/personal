@@ -1,0 +1,1 @@
+- **Compartir artículos:** Los enlaces usan título, resumen y portada de la publicación aprobada. El mapa del sitio y las alternativas de idioma incluyen solo entradas públicas.

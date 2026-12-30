@@ -91,6 +91,14 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
     await open("/admin");
   });
 
+  await t.test("Private totals count public article requests",async()=>{
+    await open("/admin");
+    await page.getByText(/Artículos más abiertos/).click();
+    await page.locator("details ol li").filter({hasText:"Legacy"}).first().waitFor();
+    const {rows}=await db.query("SELECT opens FROM post_reads JOIN posts ON post_id=id WHERE slug='legacy'");
+    assert.ok(Number(rows[0].opens)>0);
+  });
+
   await t.test("Format a selection, check preview, undo and validate links", async () => {
     await open("/admin/posts/new");
     await page.locator("[name=title]").fill("Mi portada");

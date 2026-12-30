@@ -1,4 +1,5 @@
 "use client";
+import PhotoLibrary from "./PhotoLibrary";
 import {useLayoutEffect,useRef,useState} from "react";
 import {defaultMarkdownParser as parser,defaultMarkdownSerializer as writer,schema} from "prosemirror-markdown";
 import {EditorState,type Command} from "prosemirror-state";
@@ -74,6 +75,10 @@ export default function VisualEditor({content,onChange,es}:{content:string;onCha
         const v=view.current;
         if(v){command(v.state,v.dispatch,v);v.focus();}
       }}>{label}</button>)}
+      <PhotoLibrary es={es} onPick={(src,alt)=>{
+        const v=view.current;
+        if(v)v.dispatch(v.state.tr.replaceSelectionWith(nodes.image.create({src,alt})));
+      }}/>
       <button type="button" aria-expanded={image} onClick={()=>setImage(!image)}>{es?"Imagen":"Image"}</button>
     </div>
     {image&&<fieldset onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();insert();}}}>

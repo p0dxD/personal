@@ -1,4 +1,5 @@
 "use client";
+import PhotoLibrary from "./PhotoLibrary";
 
 import { useLayoutEffect, useRef, useState } from "react";
 import VisualEditor from "./VisualEditor";
@@ -211,6 +212,10 @@ export default function WritingDesk({
         <button type="button" onClick={() => openLink(false)}>
           Enlace
         </button>
+        <PhotoLibrary es={es} onPick={(src,alt)=>{
+          const caption=alt.replace(/([\\[\]*_`])/g,"\\$1");
+          insert(selection(),"!["+caption+"]("+src+")");
+        }}/>
         <button type="button" onClick={() => openLink(true)}>
           Imagen
         </button>

@@ -1,0 +1,1 @@
+- **Biblioteca de imágenes:** Guarde fotos y portadas, búsquelas por descripción y reutilícelas en el editor visual o Markdown. Solo las imágenes incluidas en artículos públicos se sirven a visitantes.

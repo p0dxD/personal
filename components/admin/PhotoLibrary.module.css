@@ -1,0 +1,7 @@
+dialog.library {margin:auto;width:min(92vw,48rem);max-height:88dvh;overflow:auto;overscroll-behavior:contain;padding:clamp(1rem,4vw,2rem);color:#211b40;background:#fff8eb;border:2px solid;border-radius:1.3rem}
+.library::backdrop {background:#211b4099}
+.library fieldset {min-width:0}
+.library hr {margin:1.25rem 0}
+.grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,10rem),1fr));gap:.85rem}
+dialog.library .grid button {width:100%;padding:.5rem;border-radius:1rem;background:white;align-self:start;overflow-wrap:anywhere}
+.grid img {width:100%;height:8rem;object-fit:contain;border-radius:.7rem;background:#d7f5ed;margin-bottom:.4rem}

@@ -37,6 +37,7 @@ export type PostInput = {
 // directly rather than have them hidden.
 export async function getPublishedPosts(limit?: number): Promise<Post[]> {
   try {
+    await releaseDue();
     // Keep image payloads out of lists, including on installations predating the editor.
     const columns = await query<{attname:string}>("SELECT attname FROM pg_attribute WHERE attrelid='posts'::regclass AND attname IN ('language','section','translation_group','revision') AND NOT attisdropped");
     const list = "SELECT id, slug, title, excerpt, content, tags, published, created_at, updated_at" +
@@ -58,6 +59,7 @@ export async function getPublishedPosts(limit?: number): Promise<Post[]> {
 
 export async function getPublishedPostBySlug(slug: string): Promise<Post | null> {
   try {
+    await releaseDue();
     const result = await query<Post>(
       "SELECT * FROM posts WHERE slug = $1 AND published = true",
       [slug]
@@ -69,7 +71,7 @@ export async function getPublishedPostBySlug(slug: string): Promise<Post | null>
   }
 }
 
-export type EditorialPost = Post & { has_draft: boolean };
+export type EditorialPost = Post & { publish_at: Date | null; has_draft: boolean };
 
 // Run only from authenticated admin routes. Keep public reads independent of
 // DDL permissions. Operators can pre-apply the same migration if required.
@@ -83,6 +85,8 @@ export async function prepareEditor() {
     }
     const cover = await query("SELECT 1 FROM pg_attribute WHERE attrelid='post_drafts'::regclass AND attname='cover' AND NOT attisdropped");
     if (!cover.rowCount) await query(await readFile(path.join(process.cwd(), "db/migrations/0003_covers.sql"), "utf8"));
+    const schedule = await query("SELECT 1 FROM pg_attribute WHERE attrelid='posts'::regclass AND attname='publish_at' AND NOT attisdropped");
+    if (!schedule.rowCount) await query(await readFile(path.join(process.cwd(),"db/migrations/0005_schedule.sql"),"utf8"));
     const history = await query("SELECT to_regclass('post_history') AS ready");
     if (!history.rows[0].ready) await query(await readFile(path.join(process.cwd(), "db/migrations/0004_history.sql"), "utf8"));
   })().catch((error) => {
@@ -94,7 +98,7 @@ export async function prepareEditor() {
 
 const editorialQuery = `
   SELECT p.id, p.slug, p.language, p.section, p.translation_group, p.revision,
-         p.published, p.created_at, d.post_id IS NOT NULL AS has_draft,
+         p.published, CASE WHEN p.scheduled_revision=p.revision THEN p.publish_at END AS publish_at, p.created_at, d.post_id IS NOT NULL AS has_draft,
          COALESCE(d.saved_at, p.updated_at) AS updated_at,
          CASE WHEN d.post_id IS NULL THEN p.cover ELSE d.cover END AS cover,
          COALESCE(d.title, p.title) AS title,
@@ -105,11 +109,13 @@ const editorialQuery = `
 
 export async function getAllPostsForAdmin() {
   await prepareEditor();
+  await releaseDue();
   return (await query<EditorialPost>(editorialQuery + " ORDER BY updated_at DESC")).rows;
 }
 
 export async function getPostByIdForAdmin(id: number) {
   await prepareEditor();
+  await releaseDue();
   return (await query<EditorialPost>(editorialQuery + " WHERE p.id = $1", [id])).rows[0] ?? null;
 }
 
@@ -167,7 +173,7 @@ export async function updatePost(id: number, revision: number, data: PostInput) 
   await prepareEditor();
   const result = await query(
     `WITH edited AS (
-       UPDATE posts SET revision = revision + 1
+       UPDATE posts SET publish_at = NULL, revision = revision + 1
        WHERE id = $1 AND revision = $2 RETURNING id
      ), ${archive("edited")}
      INSERT INTO post_drafts (post_id, title, excerpt, content, tags, cover)
@@ -190,14 +196,14 @@ export async function setPublished(id: number, revision: number, publish: boolea
   if (!publish) {
     return (await query(
       `WITH withdrawn AS (
-        UPDATE posts SET published = false, revision = revision + 1 WHERE id = $1 AND revision = $2 AND published RETURNING id
+        UPDATE posts SET publish_at = NULL, published = false, revision = revision + 1 WHERE id = $1 AND revision = $2 AND published RETURNING id
       ), ${archive("withdrawn")} SELECT id FROM withdrawn`,
       [id, revision])).rowCount === 1;
   }
   const result = await query(
     `WITH approved AS (
        UPDATE posts p SET title = d.title, excerpt = d.excerpt, content = d.content,
-         tags = d.tags, cover = d.cover, published = true, revision = p.revision + 1, updated_at = now()
+         tags = d.tags, cover = d.cover, publish_at = NULL, published = true, revision = p.revision + 1, updated_at = now()
        FROM (${editorialQuery}) d
        WHERE p.id = $1 AND p.revision = $2 AND p.id = d.id
          AND (NOT p.published OR d.has_draft)
@@ -208,4 +214,25 @@ export async function setPublished(id: number, revision: number, publish: boolea
      ) SELECT id FROM approved`, [id, revision]
   );
   return result.rowCount === 1;
+}
+
+
+// A visit after the deadline promotes only the approved revision. Changes,
+// cancellation and publication all contend on the same revision number.
+async function releaseDue() {
+  try {
+    const due = await query<{id:number;revision:number}>("SELECT id,revision FROM posts WHERE publish_at <= now() AND revision=scheduled_revision");
+    for (const row of due.rows) await setPublished(row.id,row.revision,true);
+  } catch (error) {
+    if ((error as {code?:string}).code !== "42703") console.error("Scheduled publication unavailable");
+  }
+}
+
+export async function schedule(id:number, revision:number, at:Date|null) {
+  await prepareEditor();
+  return (await query(`UPDATE posts p SET publish_at=$3::timestamptz, scheduled_revision=p.revision+1, revision=p.revision+1
+    FROM (${editorialQuery}) d WHERE p.id=$1 AND d.id=p.id AND p.revision=$2
+    AND (($3::timestamptz IS NULL AND p.publish_at IS NOT NULL) OR
+      ($3::timestamptz > now() AND (NOT p.published OR d.has_draft)
+      AND trim(d.title)<>'' AND trim(d.content)<>''))`,[id,revision,at])).rowCount===1;
 }

@@ -31,6 +31,7 @@ export default async function AdminDashboardPage({
             <small>{post.section === "tutorial" ? "Tutorial" : "Bitácora"} · {post.language.toUpperCase()} · {
               post.published ? (post.has_draft ? "Publicado con cambios en revisión" : "Publicado") : "Borrador"
             }</small>
+            {post.publish_at && <p>Programada para {post.publish_at.toISOString().slice(0,16).replace("T"," ")} UTC · Entre en Revisar para cancelar.</p>}
             <h2 lang={post.language}>{post.title}</h2>
             <p>Revisión {post.revision} · {new Date(post.updated_at).toLocaleDateString("es-MX")}</p>
             <nav>

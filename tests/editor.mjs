@@ -358,4 +358,20 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
     await press("Deshacer recuperación");
     assert.equal(await page.inputValue("[name=content]"),"Before migration");
   });
+  await t.test("A scheduled revision is private until due",async()=>{
+    await open("/admin/posts/new");
+    await page.fill("[name=title]","Programada");
+    await page.fill("[name=content]","Una nota para mañana");
+    await save();
+    await page.getByText("Programar publicación",{exact:true}).click();
+    await page.fill("[name=when]",new Date(Date.now()+86400000).toISOString().slice(0,16));
+    await page.check("[name=scheduledApproval]");
+    await press("Programar revisión");
+    await page.waitForURL(endpoint+"/admin");
+    await page.getByText(/Programada para/).first().waitFor();
+    assert.equal((await publicPost("programada")).status,404);
+    await db.query("UPDATE posts SET publish_at=now()-interval '1 minute' WHERE slug='programada'");
+    assert.equal((await publicPost("programada")).status,200);
+    assert.equal((await db.query("SELECT publish_at FROM posts WHERE slug='programada'")).rows[0].publish_at,null);
+  });
 });

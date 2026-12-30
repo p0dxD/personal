@@ -88,3 +88,16 @@ export async function approveAction(id: number, revision: number, form: FormData
   revalidatePath("/", "layout");
   redirect("/admin");
 }
+
+export async function scheduleAction(id:number,revision:number,form:FormData) {
+  await requireAdmin();
+  const raw=String(form.get("when")??"");
+  const cancel=form.get("cancel")==="yes";
+  const at=new Date(raw+"Z");
+  if(!cancel && (form.get("scheduledApproval")!=="yes" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(raw)
+    || !Number.isFinite(at.getTime()) || at.getTime()<=Date.now()))
+    redirect("/admin/posts/"+id+"/review?invalid=1");
+  if(!await posts.schedule(id,revision,cancel?null:at))redirect("/admin?conflict=1");
+  revalidatePath("/", "layout");
+  redirect("/admin");
+}

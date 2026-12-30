@@ -1,0 +1,1 @@
+- **Publicación:** Programe una revisión en UTC desde Revisar. Guardar cambios cancela la programación.

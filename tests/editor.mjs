@@ -93,6 +93,14 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
 
   await t.test("Format a selection, check preview, undo and validate links", async () => {
     await open("/admin/posts/new");
+    await page.locator("[name=title]").fill("Mi portada");
+    await page.getByText("Anochecer",{exact:true}).click();
+    await page.getByText("Vista previa al compartir").click();
+    assert.equal(await page.locator("fieldset article strong").innerText(),"Mi portada");
+    assert.match(await page.locator("[name=cover]").inputValue(),/^data:image\/jpeg/);
+    await page.getByText("Usar ilustración de la sección").click();
+    assert.equal(await page.locator("[name=cover]").inputValue(),"");
+    await page.locator("[name=title]").fill("");
     const field = page.locator("[name=content]");
     const preview = page.getByRole("region", {name:"Vista previa del artículo"});
     const tool = name => page.getByRole("button", {name, exact:true}).click();

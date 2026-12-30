@@ -1,0 +1,1 @@
+- **Portadas:** Cree una portada con el título y revise la tarjeta antes de compartir.

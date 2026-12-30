@@ -217,6 +217,8 @@ test("Optional editorial assistance", async t => {
     await consent.check();
     await t.test("Author chooses voice and reviews questions separately", async () => {
       const style = page.getByLabel("Estilo de redacción");
+      await style.selectOption("polish");
+      assert.ok(await send.isDisabled());
       await style.selectOption("monthly");
       assert.ok(await send.isDisabled());
       await material.fill("Resumen de prueba");
@@ -228,6 +230,7 @@ test("Optional editorial assistance", async t => {
       await send.click();
       await page.getByRole("heading",{name:"Preguntas para usted"}).waitFor();
       assert.match(calls.at(-1).messages[0].content,/monthly retrospective/);
+      assert.match(calls.at(-1).messages[0].content,/remove repeated takeaways/);
       assert.match(calls.at(-1).messages[0].content,/Keep supplied release numbers/);
       await page.getByText("¿Qué impacto tuvo?",{exact:true}).waitFor();
       const answer = page.getByLabel("¿Qué impacto tuvo?");

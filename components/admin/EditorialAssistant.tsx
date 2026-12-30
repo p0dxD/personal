@@ -143,6 +143,7 @@ export default function EditorialAssistant({ content, language, fields, original
             <label>Estilo de redacción
               <select value={voice} onChange={e => { setVoice(e.target.value); select(material); }}>
                 <option value="personal">Artículo personal</option>
+                <option value="polish">{language==="es"?"Pulir sin cambiar mi voz":"Polish in my voice"}</option>
                 <option value="technical">Artículo técnico</option>
                 <option value="tutorial">Tutorial paso a paso</option>
                 <option value="monthly">Resumen mensual por temas</option>

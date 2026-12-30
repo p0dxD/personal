@@ -1,0 +1,1 @@
+- **Asistencia:** Use Pulir sin cambiar mi voz para pedir una revisión del borrador con menos repeticiones.

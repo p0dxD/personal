@@ -381,6 +381,23 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
     await press("Programar revisión");
     await page.waitForURL(endpoint+"/admin");
     await page.getByText(/Programada para/).first().waitFor();
+    for (const width of [360,1280]) {
+      await page.setViewportSize({width,height:850});
+      await page.fill("[name=q]","Programada");
+      await page.selectOption("[name=idioma]","es");
+      await press("Buscar");
+      await page.waitForURL(/q=Programada/);
+      const states=page.getByRole("navigation",{name:"Estado editorial"});
+      await states.getByText("Programadas",{exact:false}).click();
+      await page.waitForURL(/estado=programadas/);
+      assert.equal(await page.locator("article").count(),1);
+      assert.ok(await page.getByText("Revisar programación").isVisible());
+      assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+      await states.getByText("Borradores",{exact:false}).click();
+      await page.getByText(/No hay entradas con estos filtros/).waitFor();
+      await page.getByRole("link",{name:"Ver todo",exact:true}).click();
+      await page.waitForURL(endpoint+"/admin");
+    }
     assert.equal((await publicPost("programada")).status,404);
     await db.query("UPDATE posts SET publish_at=now()-interval '1 minute' WHERE slug='programada'");
     assert.equal((await publicPost("programada")).status,200);

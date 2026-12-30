@@ -24,8 +24,8 @@ export async function recordOpen(id:number){
 export async function topArticles(){
   try{
     await prepare();
-    return (await query<{id:number;title:string;language:string;opens:string}>(`
-      SELECT id,title,language,opens FROM post_reads JOIN posts ON posts.id=post_id
+    return (await query<{id:number;title:string;language:string;opens:string;total:string}>(`
+      SELECT id,title,language,opens,sum(opens) OVER () AS total FROM post_reads JOIN posts ON posts.id=post_id
       WHERE published ORDER BY opens DESC,id DESC LIMIT 10`)).rows;
   }catch{return null;}
 }

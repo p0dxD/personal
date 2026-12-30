@@ -85,6 +85,13 @@ export default async function BlogPostPage({
   const translations = await getPublishedPosts();
   const siblings = translations.filter(item => isTutorial(item) === tutorial && (item.language ?? "en") === (post.language ?? "en"));
   const position = siblings.findIndex(item => item.id === post.id);
+  const topics=new Set(post.tags.map(tag=>tag.trim().toLowerCase()).filter(Boolean));
+  const related=translations
+    .filter(item=>item.id!==post.id && (item.language??"en")===(post.language??"en"))
+    .map(item=>({item,score:new Set(item.tags.map(tag=>tag.trim().toLowerCase()).filter(tag=>topics.has(tag))).size}))
+    .filter(({score})=>score>0)
+    .sort((a,b)=>b.score-a.score)
+    .slice(0,3);
   const previous = position >= 0 ? siblings[position + 1] : undefined;
   const next = position > 0 ? siblings[position - 1] : undefined;
   const blocks = unified().use(remarkParse).use(remarkGfm).parse(post.content).children;
@@ -142,6 +149,13 @@ export default async function BlogPostPage({
             </div>
           </div>
         </div>
+        {related.length>0 && <aside className="related-stories" aria-labelledby="related-title">
+          <h2 id="related-title">{es?"También le puede interesar":"Related reading"}</h2>
+          {related.map(({item})=><Link key={item.id} href={entryUrl(item)}>
+            <small>{isTutorial(item)?"Tutorial":es?"Bitácora":"Build notes"}</small>
+            <strong>{item.title}</strong>
+          </Link>)}
+        </aside>}
         {(previous || next) && <div className="story-neighbors">
           {previous && <Link rel="prev" href={entryUrl(previous)}>← {es ? "Artículo anterior" : "Previous article"}<span>{previous.title}</span></Link>}
           {next && <Link rel="next" href={entryUrl(next)}>{es ? "Siguiente artículo" : "Next article"} →<span>{next.title}</span></Link>}

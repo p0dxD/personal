@@ -86,6 +86,10 @@ test("Private editor · isolated PostgreSQL and Next standalone", async t => {
       assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
     }
     await page.setViewportSize({width:390,height:850});
+    await db.query("UPDATE posts SET tags=ARRAY['Podoi'] WHERE slug IN ('legacy','older')");
+    await open("/blog/legacy?lang=es");
+    assert.equal(await page.locator(".related-stories a").getAttribute("href"),"/blog/older");
+    await db.query("UPDATE posts SET tags=ARRAY[]::text[] WHERE slug IN ('legacy','older')");
     await db.query("DELETE FROM posts WHERE slug='older'");
     await db.query("UPDATE posts SET title='Legacy', content='Before migration' WHERE slug='legacy'");
     await open("/admin");

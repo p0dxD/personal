@@ -1,0 +1,1 @@
+- **Panel editorial:** Filtre borradores, publicaciones y fechas programadas por idioma o búsqueda. Consulte la próxima revisión y las aperturas del sitio.
